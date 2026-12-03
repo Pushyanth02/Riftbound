@@ -2,6 +2,12 @@
 
 Start from gameplay commit `b67049c`. The highest-value next milestone is an unassisted three-floor descent with each weapon. That exercise will show which deaths come from player decisions, which come from unclear tells, and which rooms break the pace. Use those observations to choose balance changes before adding encounters.
 
+The v2.0.0 Crownfall redesign (see [REDESIGN.md](REDESIGN.md)) shipped on top
+of the phase 2-6 pass: the same combat engine and counters now carry the
+new premise, heroes, roster, champions, Vashtamor and strata. The
+unassisted baseline runs below are now the natural way to validate the
+redesigned content in full.
+
 The [development checkpoint](DEVELOPMENT_STATE.md) records the build, automated seed sweep and scripted browser runs already completed. Phases 2-6 were delivered in the phase-2-6 pass (see the checkpoint for evidence); each phase still ends with a playable build and the outstanding manual checks are listed inline. The next session starts with the unassisted baseline runs.
 
 ## 1. Combat feel and an unassisted baseline

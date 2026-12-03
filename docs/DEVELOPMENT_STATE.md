@@ -2,6 +2,20 @@
 
 Gameplay checkpoint `b67049c`, based on `588a48f`. The game builds and runs. The [next-phase plan](NEXT_PHASES.md) gives the implementation order and acceptance checks for the remaining work.
 
+## v2.0.0 Crownfall redesign checkpoint (this build)
+
+The full redesign ([REDESIGN.md](REDESIGN.md)) shipped on top of the phase
+2-6 pass: the Crownfall premise, the three named Riftblades, the ten-kind
+enemy roster, the three shard-bearer champions, Vashtamor with authored
+per-phase action plans and the new `ring` volley, and the three redesigned
+strata with authored room-name pools and template sets. `bun test` (33
+tests), `bun run lint`, `bun x tsc --noEmit` and `bun run build:pages` are
+green on this build, and the dev server build was driven headlessly
+through menu -> burdens -> run -> chamber -> champion -> Vashtamor
+(including a phase-2 transition and the `ring` action firing) -> victory
+and death screens with zero console errors. The outstanding manual checks
+listed below still apply to the redesigned content.
+
 ## Phases 2-6 checkpoint (this build)
 
 The phase 2-6 pass landed room templates with reserved thresholds, the

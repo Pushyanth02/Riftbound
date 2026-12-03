@@ -520,7 +520,9 @@ export class Portal implements Interactable {
 export class Merchant implements Interactable {
   x: number;
   y: number;
-  prompt = 'Trade';
+  /** The Tollman of the drowned cloister. */
+  name = 'The Tollman';
+  prompt = 'Pay the toll';
   active = true;
   object: Phaser.GameObjects.Sprite;
   private ctx: GameContext;

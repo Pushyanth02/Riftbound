@@ -8,13 +8,13 @@ were inspected and verified before integration.
 
 ### 1. Tiny RPG Character Asset Pack 01 v2.0 (free) — Zerie
 - Source: https://zerie.itch.io/tiny-rpg-character-asset-pack
-- Used: Soldier (player hero), Orc (Gravewalker enemy, Orc Warchief elite)
+- Used: Soldier (player Riftblades), Orc (orc-sprite enemies: Barrow Ghoul, Cloister Wretch, Tide Warden, Charnel Colossus, Spire Sentinel, champions, elites)
 - Files: `public/assets/characters/player/*`, `public/assets/characters/orc/*`
 - License: free pack (no license file shipped); credit appreciated.
 
 ### 2. Tiny RPG Character Asset Pack 02 v1.01 (free) — Zerie
 - Source: https://zerie.itch.io/tiny-rpg-character-asset-pack-02
-- Used: Demon_A (Rift Adept enemy, The Fallen Necromancer boss), Blood Monster_A (Bloodspawn enemy, boss "echo" summons)
+- Used: Demon_A (demon-sprite enemies: Sepulchral Adept, Bell Cantor, Null Choir, the shard-bearer champions and Vashtamor), Blood Monster_A (Cinder Hound, Shard Stalker, Sanguine Echo summons)
 - Files: `public/assets/characters/demon/*`, `public/assets/characters/bloodmon/*`
 - License: free pack (no license file shipped); credit appreciated.
 

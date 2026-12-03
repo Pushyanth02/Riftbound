@@ -60,14 +60,14 @@ export default function ShopPanel() {
   if (!shop) return null;
 
   return (
-    <DialogShell label="Merchant" onEsc={cmdShopClose} z="z-40">
+    <DialogShell label="The Tollman" onEsc={cmdShopClose} z="z-40">
       <div className="rb-panel relative w-[min(560px,94vw)] p-7">
         <Corners />
         <h2 className="text-center font-display text-xl font-bold tracking-[0.22em] text-[var(--bone)]">
-          THE WANDERING MERCHANT
+          THE TOLLMAN OF THE CLOISTER
         </h2>
         <p className="mt-1 text-center font-body text-xs italic text-[#a89dbd]">
-          He was here before the seal. He will be here after.
+          Every stair down has a toll. He collects — and he keeps his wares.
         </p>
         <GoldRule className="mx-auto mt-3" />
 

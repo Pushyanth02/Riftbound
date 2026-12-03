@@ -1,6 +1,6 @@
 'use client';
 
-/* The Descent Pact: pre-run screen where oaths are sworn in exchange
+/* The Burdens of the Crown: pre-run screen where oaths are sworn in exchange
    for a richer harvest of soul shards. */
 
 import { useEffect, useRef, useState } from 'react';
@@ -31,20 +31,20 @@ export default function PactPanel() {
   const bounty = Math.round((pactRewardMult(pactSelection) - 1) * 100);
 
   return (
-    <DialogShell label="The Descent Pact" z="z-40" backdrop="bg-[rgba(10,7,15,0.86)]">
+    <DialogShell label="Burdens of the Crown" z="z-40" backdrop="bg-[rgba(10,7,15,0.86)]">
       <div className="rb-panel relative w-[min(880px,96vw)] p-6 sm:p-8">
         <Corners />
         <h2 className="text-center font-display text-2xl font-bold tracking-[0.26em] text-[var(--bone)] sm:text-3xl">
-          THE DESCENT PACT
+          BURDENS OF THE CROWN
         </h2>
         <p className="mt-2 text-center font-body text-sm italic text-[#a89dbd]">
-          Swear oaths for a richer harvest of soul shards.
+          Swear burdens for a richer harvest of soul shards.
         </p>
         <GoldRule className="mx-auto mt-3" />
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
           <label className="font-body text-sm text-[var(--bone)]">
-            Starting weapon
+            Riftblade
             <select value={weapon} onChange={(event) => setWeapon(event.target.value as WeaponId)}
               className="ml-2 border border-[var(--gold)] bg-[var(--ink)] px-2 py-1">
               {(Object.keys(WEAPONS) as WeaponId[]).map((id) => (

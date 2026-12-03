@@ -1,10 +1,13 @@
-/* RIFTBOUND - centralized, data-driven game configuration. */
-import type { WeaponId, BoonInfo, PactId, PactInfo, RelicInfo, UpgradeChoice, UpgradeId } from './types';
+/* RIFTBOUND: CROWNFALL - centralized, data-driven game configuration.
+   v2.0.0 redesign: see docs/REDESIGN.md for the full design record. */
+import type { WeaponId, BoonInfo, PactId, PactInfo, RelicInfo, RoomType, UpgradeChoice, UpgradeId } from './types';
 
+/* The three Riftblades. Numeric profiles are unchanged from v1 (combat
+   feel + tests); the identity, names and lore are new. */
 export const WEAPONS = {
-  sword: { name: 'Warden Sword', shards: 0, damage: 1, reach: 1, tempo: 1, arc: 1, desc: 'Balanced reach and recovery.' },
-  knife: { name: 'Vigil Knife', shards: 12, damage: 0.8, reach: 0.8, tempo: 0.72, arc: 0.85, desc: 'Short, quick cuts. More chances to trigger critical effects.' },
-  cleaver: { name: 'Ossuary Cleaver', shards: 30, damage: 1.45, reach: 1.12, tempo: 1.35, arc: 1.2, desc: 'Wide, heavy swings with a longer recovery.' },
+  sword: { name: 'Serra, the Ashen Warden', shards: 0, damage: 1, reach: 1, tempo: 1, arc: 1, desc: 'Keeper of the last gate. Balanced reach and recovery.' },
+  knife: { name: 'Kael, the Nightblade', shards: 12, damage: 0.8, reach: 0.8, tempo: 0.72, arc: 0.85, desc: 'Cuts from the dark. Short, quick strokes - more chances to trigger critical effects.' },
+  cleaver: { name: 'Brann, the Gravebreaker', shards: 30, damage: 1.45, reach: 1.12, tempo: 1.35, arc: 1.2, desc: 'Breaks barrow-doors and what hides behind them. Wide, heavy swings with a longer recovery.' },
 } satisfies Record<WeaponId, { name: string; shards: number; damage: number; reach: number; tempo: number; arc: number; desc: string }>;
 
 export const TILE = 32;
@@ -139,21 +142,21 @@ export interface RelicDef extends RelicInfo {
 }
 
 export const RELICS: RelicDef[] = [
-  { id: 'grave_bell', name: 'Grave Bell', desc: 'The dead carry more coin. +25% gold.', icon: '/assets/icons/gold.png', effect: { goldMult: 1.25 } },
-  { id: 'seal_fragment', name: 'Seal Fragment', desc: 'Cold to the touch. +15% damage against bosses.', icon: '/assets/icons/shards.png', effect: { bossDmgMult: 1.15 } },
-  { id: 'cold_iron', name: 'Cold Iron Charm', desc: 'Old ward against old things. +15% health.', icon: '/assets/icons/relic_shield.png', effect: { hpMult: 1.15 } },
-  { id: 'echo_lens', name: 'Echo Lens', desc: 'You see the flaw in every guard. +10% critical chance.', icon: '/assets/icons/gem_green.png', effect: { critAdd: 0.1 } },
+  { id: 'grave_bell', name: 'Tollman\u2019s Bell', desc: 'The dead carry more coin. +25% gold.', icon: '/assets/icons/gold.png', effect: { goldMult: 1.25 } },
+  { id: 'seal_fragment', name: 'Shard Splinter', desc: 'Cold to the touch. +15% damage against bosses.', icon: '/assets/icons/shards.png', effect: { bossDmgMult: 1.15 } },
+  { id: 'cold_iron', name: 'Barrow Iron Charm', desc: 'Old ward against old things. +15% health.', icon: '/assets/icons/relic_shield.png', effect: { hpMult: 1.15 } },
+  { id: 'echo_lens', name: 'Null Lens', desc: 'You see the flaw in every guard. +10% critical chance.', icon: '/assets/icons/gem_green.png', effect: { critAdd: 0.1 } },
   { id: 'rift_key', name: 'Rift Key', desc: 'A shortcut through the dark. Dodge recovers 20% faster.', icon: '/assets/icons/key.png', effect: { dodgeCharge: 0.2 } },
-  { id: 'silent_tome', name: 'Silent Tome', desc: 'Its pages turn themselves. +20% experience.', icon: '/assets/icons/tome.png', effect: { xpMult: 1.2 } },
+  { id: 'silent_tome', name: 'Drowned Tome', desc: 'Its pages turn themselves. +20% experience.', icon: '/assets/icons/tome.png', effect: { xpMult: 1.2 } },
   { id: 'void_sip', name: 'Chalice of the Deep', desc: 'It never runs dry. +1.5 mana per second.', icon: '/assets/icons/chalice.png', effect: { manaRegenAdd: 1.5 } },
-  { id: 'bone_ring', name: 'Bone Ring', desc: 'Grave dirt under the band. Damage taken reduced by 1.', icon: '/assets/icons/ring.png', effect: { armorAdd: 1 } },
+  { id: 'bone_ring', name: 'Crown-Bone Ring', desc: 'Grave dirt under the band. Damage taken reduced by 1.', icon: '/assets/icons/ring.png', effect: { armorAdd: 1 } },
 ];
 
 /* ------------------------------ boons ------------------------------ */
 
 /** Patron boons: themed run modifiers offered at boon shrines.
     Effects are consumed by RunState.computeStats and player hooks. */
-export type PatronName = 'The Ember Choir' | 'The Silent Frost' | 'The Void Below';
+export type PatronName = 'The Ashen Chorus' | 'The Still Water' | 'The Hungering Dark';
 
 export interface BoonDef extends BoonInfo {
   effect: {
@@ -180,24 +183,24 @@ export interface BoonDef extends BoonInfo {
 }
 
 export const PATRONS: Record<import('./types').PatronId, { name: PatronName; color: string; icon: string }> = {
-  ember: { name: 'The Ember Choir', color: '#d95252', icon: '/assets/icons/fireball.png' },
-  frost: { name: 'The Silent Frost', color: '#65d9d0', icon: '/assets/icons/frost.png' },
-  void: { name: 'The Void Below', color: '#9868e8', icon: '/assets/icons/arcane.png' },
+  ember: { name: 'The Ashen Chorus', color: '#d95252', icon: '/assets/icons/fireball.png' },
+  frost: { name: 'The Still Water', color: '#65d9d0', icon: '/assets/icons/frost.png' },
+  void: { name: 'The Hungering Dark', color: '#9868e8', icon: '/assets/icons/arcane.png' },
 };
 
 export const BOONS: BoonDef[] = [
-  /* -------- ember -------- */
-  { id: 'ember_burn', patron: 'ember', rarity: 'common', name: 'Kindled Wrath', desc: 'Fireballs ignite foes for 8 damage per second. Frost Nova consumes the burn for half its remaining damage.', icon: '/assets/icons/fireball.png', effect: { fireBurnDps: 8 } },
-  { id: 'ember_fan', patron: 'ember', rarity: 'rare', name: 'Twin Cinders', desc: 'Each Fireball cast looses one extra searing missile.', icon: '/assets/icons/fireball.png', effect: { fireExtraProj: 1 } },
-  { id: 'ember_blast', patron: 'ember', rarity: 'epic', name: 'Choir Detonation', desc: 'Critical strikes burst into flame, dealing 40% damage to nearby foes.', icon: '/assets/icons/gem_red.png', effect: { critBlastPct: 0.4 } },
+  /* -------- the ashen chorus -------- */
+  { id: 'ember_burn', patron: 'ember', rarity: 'common', name: 'Stoked Malice', desc: 'Fireballs ignite foes for 8 damage per second. Frost Nova consumes the burn for half its remaining damage.', icon: '/assets/icons/fireball.png', effect: { fireBurnDps: 8 } },
+  { id: 'ember_fan', patron: 'ember', rarity: 'rare', name: 'Paired Cinders', desc: 'Each Fireball cast looses one extra searing missile.', icon: '/assets/icons/fireball.png', effect: { fireExtraProj: 1 } },
+  { id: 'ember_blast', patron: 'ember', rarity: 'epic', name: 'Chorus Detonation', desc: 'Critical strikes burst into flame, dealing 40% damage to nearby foes.', icon: '/assets/icons/gem_red.png', effect: { critBlastPct: 0.4 } },
   { id: 'ember_skin', patron: 'ember', rarity: 'common', name: 'Ashen Hide', desc: 'While below 35% health, take 15% less damage.', icon: '/assets/icons/relic_shield.png', effect: { lowHpDamageCut: 0.15 } },
-  /* -------- frost -------- */
-  { id: 'frost_pin', patron: 'frost', rarity: 'common', name: 'Winter Grip', desc: 'Frost Nova briefly freezes foes solid.', icon: '/assets/icons/frost.png', effect: { frostFreezeMs: 800 } },
+  /* -------- the still water -------- */
+  { id: 'frost_pin', patron: 'frost', rarity: 'common', name: 'Drowned Grip', desc: 'Frost Nova briefly freezes foes solid.', icon: '/assets/icons/frost.png', effect: { frostFreezeMs: 800 } },
   { id: 'frost_core', patron: 'frost', rarity: 'rare', name: 'Deep Stillness', desc: 'Frost Nova spreads 40% wider and refunds 8 mana per foe struck.', icon: '/assets/icons/frost.png', effect: { frostRadiusMult: 1.4, frostManaRefund: 8 } },
   { id: 'frost_ward', patron: 'frost', rarity: 'rare', name: 'Rime Veil', desc: 'Foes you dodge past are chilled to the bone.', icon: '/assets/icons/dodge.png', effect: { dodgeChillMs: 1600 } },
   { id: 'frost_armor', patron: 'frost', rarity: 'epic', name: 'Glacial Aegis', desc: 'After taking a hit, harden into ice: +4 armor for 3 seconds.', icon: '/assets/icons/relic_shield.png', effect: { postHitArmor: 4, postHitArmorMs: 3000 } },
-  /* -------- void -------- */
-  { id: 'void_leech', patron: 'void', rarity: 'common', name: 'Devouring Dark', desc: 'Every foe slain returns 3 health.', icon: '/assets/icons/health_potion.png', effect: { killHeal: 3 } },
+  /* -------- the hungering dark -------- */
+  { id: 'void_leech', patron: 'void', rarity: 'common', name: 'Devouring Current', desc: 'Every foe slain returns 3 health.', icon: '/assets/icons/health_potion.png', effect: { killHeal: 3 } },
   { id: 'void_chain', patron: 'void', rarity: 'rare', name: 'Echoing Arc', desc: 'Critical strikes arc to a nearby foe for 55% damage.', icon: '/assets/icons/arcane.png', effect: { chainLightningPct: 0.55 } },
   { id: 'void_echo', patron: 'void', rarity: 'epic', name: 'Piercing Truth', desc: 'Arcane Bolts pierce through one extra foe and deal 20% more damage.', icon: '/assets/icons/shards.png', effect: { boltPierce: 1, boltDmgMult: 1.2 } },
   { id: 'void_step', patron: 'void', rarity: 'common', name: 'Between Places', desc: 'Dodge recovers 20% sooner.', icon: '/assets/icons/dodge.png', effect: { dodgeCdMult: 0.8 } },
@@ -218,13 +221,15 @@ export interface PactDef extends PactInfo {
   };
 }
 
+/* Burdens of the Crown: the renamed pact set. Same effect shapes and
+   reward multipliers as the v1 pacts (ids unchanged, saves keep loading). */
 export const PACTS: PactDef[] = [
-  { id: 'hardened', name: 'Hardened Foes', desc: 'Enemies endure +35% more punishment.', rewardMult: 0.15, icon: '/assets/icons/relic_shield.png', effect: { enemyHpMult: 1.35 } },
-  { id: 'relentless', name: 'Relentless Foes', desc: 'Enemies strike 25% harder.', rewardMult: 0.15, icon: '/assets/icons/skull.png', effect: { enemyDmgMult: 1.25 } },
-  { id: 'swift', name: 'Quickened Horrors', desc: 'Enemies move 15% faster.', rewardMult: 0.1, icon: '/assets/icons/dodge.png', effect: { enemySpeedMult: 1.15 } },
-  { id: 'frailty', name: 'Frail Descent', desc: 'You begin with 25% less health.', rewardMult: 0.2, icon: '/assets/icons/health_potion.png', effect: { playerHpMult: 0.75 } },
-  { id: 'barren', name: 'Barren Halls', desc: 'Gold and healing are halved.', rewardMult: 0.2, icon: '/assets/icons/gold.png', effect: { goldMult: 0.5, healMult: 0.5 } },
-  { id: 'fury', name: 'Boss Fury', desc: 'The Necromancer enters a terrifying third phase.', rewardMult: 0.25, icon: '/assets/icons/boss.png', effect: { bossExtraPhase: true } },
+  { id: 'hardened', name: 'Debt of Iron', desc: 'Enemies endure +35% more punishment.', rewardMult: 0.15, icon: '/assets/icons/relic_shield.png', effect: { enemyHpMult: 1.35 } },
+  { id: 'relentless', name: 'Tithe of Blood', desc: 'Enemies strike 25% harder.', rewardMult: 0.15, icon: '/assets/icons/skull.png', effect: { enemyDmgMult: 1.25 } },
+  { id: 'swift', name: "Hunger's Pace", desc: 'Enemies move 15% faster.', rewardMult: 0.1, icon: '/assets/icons/dodge.png', effect: { enemySpeedMult: 1.15 } },
+  { id: 'frailty', name: 'Gaunt Vow', desc: 'You begin with 25% less health.', rewardMult: 0.2, icon: '/assets/icons/health_potion.png', effect: { playerHpMult: 0.75 } },
+  { id: 'barren', name: 'Bleak Ledger', desc: 'Gold and healing are halved.', rewardMult: 0.2, icon: '/assets/icons/gold.png', effect: { goldMult: 0.5, healMult: 0.5 } },
+  { id: 'fury', name: 'The Third Coronation', desc: 'Vashtamor crowns himself in rift-fire: a terrifying third phase.', rewardMult: 0.25, icon: '/assets/icons/boss.png', effect: { bossExtraPhase: true } },
 ];
 
 export const PACT_MAP: Record<PactId, PactDef> = Object.fromEntries(PACTS.map((p) => [p.id, p])) as Record<PactId, PactDef>;
@@ -246,9 +251,9 @@ export interface EliteDef {
 }
 
 export const ELITES: EliteDef[] = [
-  { id: 'quick', suffix: 'the Swift', tint: 0x9fe8d5, hpMult: 1.6, dmgMult: 1.1, speedMult: 1.45 },
+  { id: 'quick', suffix: 'the Galedrift', tint: 0x9fe8d5, hpMult: 1.6, dmgMult: 1.1, speedMult: 1.45 },
   { id: 'armored', suffix: 'the Bulwark', tint: 0xc8b98a, hpMult: 2.3, dmgMult: 1.15, speedMult: 0.85 },
-  { id: 'vampiric', suffix: 'the Thirsting', tint: 0xd98a9a, hpMult: 1.7, dmgMult: 1.2, speedMult: 1.05 },
+  { id: 'vampiric', suffix: 'the Sanguine', tint: 0xd98a9a, hpMult: 1.7, dmgMult: 1.2, speedMult: 1.05 },
 ];
 
 /* ------------------------------ champions ------------------------------ */
@@ -271,25 +276,37 @@ export interface ChampionDef {
   souls: number;
 }
 
-/** Champions guard the encounter rooms of the two upper floors. */
+/** The shard-bearers: one champion guards an encounter room of each
+    stratum, holding one of the three Ashen Shards. */
 export const CHAMPIONS: Record<number, ChampionDef> = {
   1: {
-    id: 'grul', name: 'Grul, Warchief of the Deep', title: 'First Trial of the Descent',
+    id: 'maugrim', name: 'Maugrim, the Graveblind', title: 'First Bearer of the Ashen Shard',
     sprite: 'orc', scale: 1.55, maxHp: 230, damage: 16, speed: 60, radius: 24,
     attacks: ['slam', 'charge', 'warcry'], windup: 640, cooldown: 1700,
     xp: 55, gold: [26, 40], souls: 4,
   },
   2: {
-    id: 'herald', name: 'The Rift Herald', title: 'Keeper of the Sunken Halls',
+    id: 'cethlann', name: 'Cethlann of the Drowned Choir', title: 'Second Bearer of the Ashen Shard',
     sprite: 'demon', scale: 1.45, maxHp: 330, damage: 13, speed: 66, radius: 24,
     attacks: ['fan', 'blink', 'curse'], windup: 560, cooldown: 1500,
     xp: 75, gold: [34, 52], souls: 6,
+  },
+  3: {
+    id: 'vethris', name: 'Vethris, the Hollow Vessel', title: 'Last Bearer of the Ashen Shard',
+    sprite: 'demon', scale: 1.5, maxHp: 420, damage: 15, speed: 70, radius: 24,
+    attacks: ['fan', 'blink', 'curse'], windup: 520, cooldown: 1350,
+    xp: 100, gold: [44, 66], souls: 8,
   },
 };
 
 /* ------------------------------ enemies ------------------------------ */
 
-export type EnemyKind = 'orc' | 'bloodmon' | 'demon' | 'orcElite' | 'sentinel' | 'chanter';
+/* The Crownfall roster (v2.0.0). Six readable behaviors drive ten kinds
+   plus the shared summon minion; `major` kinds never roll elite affixes
+   and `summons` picks the minion for the summoner behavior. */
+export type EnemyKind =
+  | 'ghoul' | 'hound' | 'adept' | 'wretch' | 'tideWarden' | 'cantor'
+  | 'colossus' | 'stalker' | 'sentinel' | 'choir' | 'echo';
 
 export interface EnemyDef {
   kind: EnemyKind;
@@ -308,44 +325,74 @@ export interface EnemyDef {
   attackWindup: number; // ms telegraph
   attackCooldown: number;
   knockbackResist: number; // 0..1
+  /** big commitments: never receive an elite affix roll */
+  major?: boolean;
+  /** summoner behavior: minion kind summoned by a completed cast */
+  summons?: EnemyKind;
 }
 
 export const ENEMIES: Record<EnemyKind, EnemyDef> = {
-  orc: {
-    kind: 'orc', sprite: 'orc', name: 'Gravewalker', intro: 'A grave-robber that never left.',
+  ghoul: {
+    kind: 'ghoul', sprite: 'orc', name: 'Barrow Ghoul', intro: 'It clawed out of a barrow bed.',
     maxHp: 34, damage: 9, speed: 72, size: 24, scale: 1, xp: 10, gold: [2, 6],
     behavior: 'melee', attackRange: 46, attackWindup: 520, attackCooldown: 1500, knockbackResist: 0.1,
   },
-  bloodmon: {
-    kind: 'bloodmon', sprite: 'bloodmon', name: 'Bloodspawn', intro: 'It remembers being a man.',
+  hound: {
+    kind: 'hound', sprite: 'bloodmon', name: 'Cinder Hound', intro: 'Ember-hearted. It hunts by scent.',
     maxHp: 24, damage: 11, speed: 42, size: 24, scale: 1, xp: 9, gold: [2, 5],
     behavior: 'lunge', attackRange: 190, attackWindup: 640, attackCooldown: 2100, knockbackResist: 0,
   },
-  demon: {
-    kind: 'demon', sprite: 'demon', name: 'Rift Adept', intro: 'It whispers to the seal.',
+  adept: {
+    kind: 'adept', sprite: 'demon', name: 'Sepulchral Adept', intro: 'Keeper of grave-rites gone wrong.',
     maxHp: 28, damage: 8, speed: 62, size: 24, scale: 1, xp: 13, gold: [3, 8],
     behavior: 'ranged', attackRange: 260, attackWindup: 700, attackCooldown: 1900, knockbackResist: 0.1,
   },
-  orcElite: {
-    kind: 'orcElite', sprite: 'orc', name: 'Orc Warchief', intro: 'Armor of the old garrison.',
+  wretch: {
+    kind: 'wretch', sprite: 'orc', name: 'Cloister Wretch', intro: 'Drowned, and still it sweeps the nave.',
+    maxHp: 30, damage: 8, speed: 84, size: 24, scale: 0.95, xp: 11, gold: [2, 6],
+    behavior: 'melee', attackRange: 44, attackWindup: 460, attackCooldown: 1350, knockbackResist: 0,
+  },
+  tideWarden: {
+    kind: 'tideWarden', sprite: 'orc', name: 'Tide Warden', intro: 'Shield first. Regret later.',
+    maxHp: 62, damage: 13, speed: 44, size: 28, scale: 1.2, xp: 22, gold: [6, 12],
+    behavior: 'guard', attackRange: 78, attackWindup: 900, attackCooldown: 2600, knockbackResist: 0.45, major: true,
+  },
+  cantor: {
+    kind: 'cantor', sprite: 'demon', name: 'Bell Cantor', intro: 'Its bell tolls more than it should.',
+    maxHp: 30, damage: 9, speed: 52, size: 24, scale: 1.05, xp: 16, gold: [4, 9],
+    behavior: 'summoner', attackRange: 250, attackWindup: 2400, attackCooldown: 4200, knockbackResist: 0, summons: 'echo',
+  },
+  colossus: {
+    kind: 'colossus', sprite: 'orc', name: 'Charnel Colossus', intro: 'Walled in bone.',
     maxHp: 78, damage: 16, speed: 52, size: 30, scale: 1.3, xp: 30, gold: [8, 16],
-    behavior: 'heavy', attackRange: 66, attackWindup: 780, attackCooldown: 2300, knockbackResist: 0.55,
+    behavior: 'heavy', attackRange: 66, attackWindup: 780, attackCooldown: 2300, knockbackResist: 0.55, major: true,
+  },
+  stalker: {
+    kind: 'stalker', sprite: 'bloodmon', name: 'Shard Stalker', intro: 'It wants what you carry.',
+    maxHp: 26, damage: 12, speed: 48, size: 24, scale: 1, xp: 14, gold: [3, 8],
+    behavior: 'lunge', attackRange: 200, attackWindup: 580, attackCooldown: 1850, knockbackResist: 0,
   },
   sentinel: {
-    kind: 'sentinel', sprite: 'orc', name: 'Crypt Sentinel', intro: 'Shield first. Regret later.',
-    maxHp: 62, damage: 13, speed: 44, size: 28, scale: 1.2, xp: 22, gold: [6, 12],
-    behavior: 'guard', attackRange: 78, attackWindup: 900, attackCooldown: 2600, knockbackResist: 0.45,
+    kind: 'sentinel', sprite: 'orc', name: 'Spire Sentinel', intro: 'The spire\u2019s last vow.',
+    maxHp: 74, damage: 14, speed: 46, size: 28, scale: 1.25, xp: 26, gold: [7, 14],
+    behavior: 'guard', attackRange: 84, attackWindup: 860, attackCooldown: 2500, knockbackResist: 0.5, major: true,
   },
-  chanter: {
-    kind: 'chanter', sprite: 'demon', name: 'Rift Chanter', intro: 'It sings the seal open.',
-    maxHp: 30, damage: 9, speed: 52, size: 24, scale: 1.05, xp: 16, gold: [4, 9],
-    behavior: 'summoner', attackRange: 250, attackWindup: 2400, attackCooldown: 4200, knockbackResist: 0,
+  choir: {
+    kind: 'choir', sprite: 'demon', name: 'Null Choir', intro: 'A hymn sung through a hole in the world.',
+    maxHp: 30, damage: 9, speed: 68, size: 24, scale: 1, xp: 17, gold: [4, 9],
+    behavior: 'ranged', attackRange: 280, attackWindup: 620, attackCooldown: 1650, knockbackResist: 0.05,
+  },
+  echo: {
+    kind: 'echo', sprite: 'bloodmon', name: 'Sanguine Echo', intro: 'A memory with teeth.',
+    maxHp: 20, damage: 8, speed: 66, size: 22, scale: 0.9, xp: 6, gold: [1, 3],
+    behavior: 'melee', attackRange: 42, attackWindup: 480, attackCooldown: 1400, knockbackResist: 0,
   },
 };
 
 /* ------------------------------ counters ------------------------------ */
 
-/** Crypt Sentinel: shielded guard whose flank opens after a committed bash. */
+/** Guard counter (Tide Warden / Spire Sentinel): shielded defender whose
+    flank opens after a committed bash. */
 export const GUARD = {
   /** damage reduction from sources inside the frontal 100-degree arc */
   frontalDR: 0.65,
@@ -359,7 +406,8 @@ export const GUARD = {
   bashSpeed: 340,
 } as const;
 
-/** Rift Chanter: interruptible summoner with a room-local summon cap. */
+/** Summoner counter (Bell Cantor): interruptible cast with a room-local
+    summon cap. */
 export const CHANTER = {
   /** stagger applied when the cast is interrupted */
   interruptStaggerMs: 620,
@@ -379,24 +427,39 @@ export const ROOM_ENEMY_CAP = 8;
 
 /* ------------------------------ boss ------------------------------ */
 
+/** Vashtamor, the Crownless King. Each phase has an authored action set;
+   every delayed volley and ground hazard dies with the action that
+   queued it (interrupts, phase changes, death). */
 export const BOSS = {
-  name: 'The Fallen Necromancer',
-  title: 'Keeper of the Broken Seal',
+  name: 'Vashtamor, the Crownless King',
+  title: 'He Would Be Crowned Again',
   sprite: 'demon',
-  scale: 1.7,
+  scale: 1.8,
   maxHp: 560,
-  phase2At: 0.5,
-  phase3At: 0.22, // entered under the Boss Fury pact
+  phase2At: 0.55,
+  phase3At: 0.25, // entered under The Third Coronation burden
   contactDamage: 14,
   boltDamage: 10,
   boltSpeed: 170,
   spikeDamage: 16,
-  summonKind: 'bloodmon' as EnemyKind,
+  summonKind: 'echo' as EnemyKind,
   summonCount: [2, 3],
   xp: 120,
   gold: [60, 90],
   souls: 20,
-};
+  /* authored action queues per phase ('ring' is the new radial volley
+     with three guaranteed gaps; 'storm' stays phase-3 exclusive) */
+  phasePlan: {
+    1: ['fan', 'walk', 'summon', 'burst', 'walk'],
+    2: ['ring', 'teleport', 'fan', 'spikes', 'walk', 'summon', 'burst', 'teleport'],
+    3: ['storm', 'teleport', 'ring', 'spikes', 'fan', 'storm', 'summon'],
+  } as Record<number, BossAction[]>,
+  /* ring volley: 12 spokes, 3 evenly-spaced gaps (9 bolts) */
+  ringSpokes: 12,
+  ringGaps: 3,
+} as const;
+
+export type BossAction = 'fan' | 'spikes' | 'summon' | 'burst' | 'teleport' | 'walk' | 'storm' | 'ring';
 
 /* ------------------------------ floors ------------------------------ */
 
@@ -412,44 +475,43 @@ export interface FloorTheme {
 
 export const FLOORS: FloorTheme[] = [
   {
-    name: 'The Broken Courtyard',
+    name: 'The Embergrave Barrows',
     roomCount: [6, 8],
     enemyBudget: 10,
     enemyPool: [
-      { kind: 'orc', weight: 5 },
-      { kind: 'bloodmon', weight: 3 },
+      { kind: 'ghoul', weight: 5 },
+      { kind: 'hound', weight: 3 },
     ],
     eliteChance: 0.08,
     tint: 0xd9d3c2,
     ambient: 'motes',
   },
   {
-    name: 'The Sunken Halls',
+    name: 'The Drowned Cloister',
     roomCount: [7, 9],
     enemyBudget: 14,
     enemyPool: [
-      { kind: 'orc', weight: 4 },
-      { kind: 'bloodmon', weight: 3 },
-      { kind: 'demon', weight: 3 },
-      { kind: 'orcElite', weight: 1 },
-      { kind: 'sentinel', weight: 2 },
-      { kind: 'chanter', weight: 1 },
+      { kind: 'wretch', weight: 4 },
+      { kind: 'hound', weight: 2 },
+      { kind: 'adept', weight: 3 },
+      { kind: 'tideWarden', weight: 2 },
+      { kind: 'cantor', weight: 1 },
     ],
     eliteChance: 0.14,
     tint: 0xbdb6cf,
     ambient: 'fog',
   },
   {
-    name: 'The Seal of Echoes',
+    name: 'The Crownspire Sanctum',
     roomCount: [6, 8],
     enemyBudget: 18,
     enemyPool: [
-      { kind: 'orc', weight: 3 },
-      { kind: 'bloodmon', weight: 2 },
-      { kind: 'demon', weight: 4 },
-      { kind: 'orcElite', weight: 2 },
+      { kind: 'ghoul', weight: 2 },
+      { kind: 'stalker', weight: 3 },
+      { kind: 'choir', weight: 4 },
+      { kind: 'colossus', weight: 2 },
       { kind: 'sentinel', weight: 3 },
-      { kind: 'chanter', weight: 2 },
+      { kind: 'cantor', weight: 2 },
     ],
     eliteChance: 0.2,
     tint: 0xa89cc4,
@@ -461,18 +523,52 @@ export const MAX_FLOOR = 3;
 
 /* ------------------------------ room names ------------------------------ */
 
-export const ROOM_NAMES = {
-  start: ['The First Breach'],
-  combat: ['Collapsed Gallery', 'Wormeaten Hall', 'The Dry Cistern', 'Broken Colonnade', 'Ossuary Walk', 'The Rubble Yard'],
-  rest: ['The Candle Vigil', 'Chapel of Ash'],
-  treasure: ['Forgotten Reliquary', 'The Locked Vault', 'Chapel of Offerings'],
-  encounter: ['Whispering Alcove', 'The Watcher\u2019s Rest', 'Hollowed Shrine'],
-  boss: ['Chamber of the Seal'],
-  exit: ['The Descent'],
-  challenge: ['The Hourglass Verdict', 'Trial of the Bell'],
-  trap: ['The Grinding Gallery', 'Spikebottom Hollow'],
-  secret: ['The Sealed Reliquary', 'What the Walls Kept'],
-};
+/** Room-name pools, authored per stratum so each floor reads as its own
+    place (index 0 = floor 1). */
+export const FLOOR_ROOM_NAMES: Record<RoomType, string[]>[] = [
+  /* floor 1 - The Embergrave Barrows */
+  {
+    start: ['The First Breach'],
+    combat: ['Mound Row', 'The Ash Path', 'Wake Hollow', 'Bone Orchard', 'The Ember Gate', 'Grave-Walk'],
+    rest: ['The Keeper\u2019s Vigil', 'Chapel of Ash'],
+    treasure: ['Barrow Cache', 'The Locked Cairn', 'Reliquary of Mounds'],
+    encounter: ['The Graveblind\u2019s Watch', 'Hollow Cairn'],
+    boss: ['Chamber of the Seal'],
+    exit: ['The Long Stair'],
+    challenge: ['The Hourglass Verdict', 'Trial of the Bell'],
+    trap: ['The Grinding Gallery', 'Spikebottom Hollow'],
+    secret: ['The Sealed Barrow', 'What the Mounds Kept'],
+  },
+  /* floor 2 - The Drowned Cloister */
+  {
+    start: ['The Cold Landing'],
+    combat: ['Flooded Nave', 'The Sunk Cloister', 'Refectory Pool', 'Drowned Ambulatory', 'The Tide Stair', 'Cell of Bells'],
+    rest: ['The Still Water\u2019s Vigil', 'Shrine of Rungs'],
+    treasure: ['Sunken Reliquary', 'The Locked Undercroft', 'Offering Pool'],
+    encounter: ['The Choir\u2019s Landing', 'Cethlann\u2019s Alcove'],
+    boss: ['Chamber of the Seal'],
+    exit: ['The Drowned Stair'],
+    challenge: ['The Hourglass Verdict', 'Trial of the Bell'],
+    trap: ['The Grinding Gallery', 'Spikebottom Hollow'],
+    secret: ['The Sealed Reliquary', 'What the Flood Kept'],
+  },
+  /* floor 3 - The Crownspire Sanctum */
+  {
+    start: ['The Black Landing'],
+    combat: ['Obsidian Aisle', 'The Shard Walk', 'Vault of Eyes', 'Null Gallery', 'The King\u2019s Approach', 'Coronation Path'],
+    rest: ['The Last Vigil', 'Chapel of Null'],
+    treasure: ['Crown Reliquary', 'The Locked Spire', 'Vault of the Shards'],
+    encounter: ['The Vessel\u2019s Rest', 'Hollowed Sanctum'],
+    boss: ['The Coronation Floor'],
+    exit: ['The Descent'],
+    challenge: ['The Hourglass Verdict', 'Trial of the Bell'],
+    trap: ['The Grinding Gallery', 'Spikebottom Hollow'],
+    secret: ['The Sealed Reliquary', 'What the Spire Kept'],
+  },
+];
+
+/** Shared fallback pool for types without a stratum entry. */
+export const ROOM_NAMES: Record<RoomType, string[]> = FLOOR_ROOM_NAMES[0];
 
 /* ------------------------------ optional rooms ------------------------------ */
 

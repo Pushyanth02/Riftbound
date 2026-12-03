@@ -87,10 +87,10 @@ export default function MainMenu() {
             RIFTBOUND
           </h1>
           <p className="mt-2 font-body text-xl italic tracking-wide text-[#c3aee8] sm:text-2xl">
-            Echoes of the Fallen
+            Crownfall
           </p>
           <p className="mt-5 max-w-md font-body text-sm text-[#b7ab97] sm:text-base">
-            The seal is weakening. Something is moving beneath the keep.
+            The rift swallowed the keep of a dead king. His crown broke into three shards - and each found a bearer below.
           </p>
         </header>
 
@@ -119,7 +119,7 @@ export default function MainMenu() {
               autoFocus={canPlay}
               onClick={goPacts}
             >
-              {canPlay ? 'New Run' : `Forging the Ruins… ${pct}%`}
+              {canPlay ? 'New Run' : `Raising the Keep… ${pct}%`}
             </button>
             {saveInfo && (
               <button
@@ -181,10 +181,10 @@ export default function MainMenu() {
           <p className="font-body text-xs text-[#8d8398]">
             {recordsReady && best.runs > 0 ? (
               <>
-                Deepest descent: Floor {best.bestFloor} · Runs: {best.runs} · Seals held: {best.victories}
+                Deepest descent: Floor {best.bestFloor} · Runs: {best.runs} · Crowns broken: {best.victories}
               </>
             ) : (
-              <span className="italic">No descents yet. The dark is patient.</span>
+              <span className="italic">No descents yet. The rift is patient.</span>
             )}
           </p>
         </div>

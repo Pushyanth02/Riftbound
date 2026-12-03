@@ -412,14 +412,14 @@ export class GameScene extends Phaser.Scene implements GameContext {
         this.spawnEnemy(sp.kind, (sp.x + 0.5) * TILE, (sp.y + 0.5) * TILE, room.id, sp.elite === true);
       }
       if (room.type === 'boss') {
-        /* The Fallen Necromancer awaits before his altar */
+        /* Vashtamor awaits before his coronation altar */
         const boss = new Boss(this, (room.cx + 0.5) * TILE, (room.y + 5.5) * TILE);
         boss.roomId = room.id;
         this.enemies.push(boss);
       }
       if (room.type === 'encounter') {
-        /* a Champion guards each upper-floor sanctum */
-        const cdef = CHAMPIONS[Math.min(floor, MAX_FLOOR - 1)];
+        /* a shard-bearer champion guards each stratum's sanctum */
+        const cdef = CHAMPIONS[floor];
         if (cdef) {
           const champ = new Champion(this, cdef, (room.cx + 0.5) * TILE, (room.cy + 0.5) * TILE);
           champ.roomId = room.id;
@@ -594,7 +594,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
         break;
       }
       case 'portal': {
-        const portal = new Portal(this, x, y, this.dungeon.floor >= MAX_FLOOR ? 'Enter the seal' : 'Descend');
+        const portal = new Portal(this, x, y, this.dungeon.floor >= MAX_FLOOR ? 'End the coronation' : 'Descend');
         this.wirePortal(portal);
         this.interactables.push(portal);
         break;
@@ -832,7 +832,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
     echo.activate();
   }
 
-  /** Generic minion summon (chanter casts) honoring the room-local cap. */
+  /** Generic minion summon (cantor casts) honoring the room-local cap. */
   summonEnemy(kind: EnemyKind, x: number, y: number): void {
     if (!this.walkableAtPx(x, y)) return;
     const roomId = this.roomOfPoint(x, y);
@@ -874,14 +874,14 @@ export class GameScene extends Phaser.Scene implements GameContext {
       }
       bus.emit('boss', null);
       this.bossRef = null;
-      /* the seal opens: place the exit inside the boss room on the last floor */
+      /* the coronation floor opens: place the exit inside the boss room on the last floor */
       if (this.run.floor >= MAX_FLOOR) {
         this.time.delayedCall(1400, () => {
           const room = this.dungeon.rooms[this.dungeon.bossRoom];
-          const portal = new Portal(this, (room.cx + 0.5) * TILE, (room.cy + 0.5) * TILE, 'Enter the seal');
+          const portal = new Portal(this, (room.cx + 0.5) * TILE, (room.cy + 0.5) * TILE, 'End the coronation');
           this.wirePortal(portal);
           this.interactables.push(portal);
-          this.toast('The seal stands open', '/assets/icons/portal.png');
+          this.toast('The crown lies unclaimed', '/assets/icons/portal.png');
           this.play('doorOpen');
         });
       }
@@ -1016,8 +1016,8 @@ export class GameScene extends Phaser.Scene implements GameContext {
     if (!silent) {
       const champ = this.enemies.find((e) => e.isChampion && (e as Champion).roomId === roomId) as Champion | undefined;
       const sub = room.type === 'boss' ? BOSS.title : champ ? champ.cdef.title :
-        room.type === 'challenge' ? 'Trial of the Hourglass' :
-        room.type === 'trap' ? 'Tread carefully' :
+        room.type === 'challenge' ? 'The Hourglass Verdict' :
+        room.type === 'trap' ? 'Mind the floor' :
         room.type === 'secret' ? 'What the walls kept' : undefined;
       bus.emit('room', { name: room.name, sub });
     }
@@ -1213,7 +1213,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
       build = {
         id: 'fallback-vigor',
         kind: 'recovery',
-        name: 'Pure Vigor',
+        name: 'Last Rites',
         desc: 'Every offering is spent. The dark mends you instead.',
         icon: '/assets/icons/relic_shield.png',
         preview: `+${Math.round(this.run.stats.maxHp * 0.25)} health now`,
@@ -1225,7 +1225,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
       {
         id: 'recovery',
         kind: 'recovery',
-        name: 'Mending Light',
+        name: "The Still Water's Mercy",
         desc: 'The chamber breathes warmth into your wounds.',
         icon: '/assets/icons/health_potion.png',
         preview: `+${healAmount} health now`,
@@ -1233,7 +1233,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
       {
         id: 'bounty',
         kind: 'bounty',
-        name: 'Hidden Cache',
+        name: 'Sunken Cache',
         desc: 'Coins tucked where the dead could not spend them.',
         icon: '/assets/icons/gold.png',
         preview: `+${goldAmount} gold now`,
@@ -1794,8 +1794,8 @@ export class GameScene extends Phaser.Scene implements GameContext {
         room?.type === 'rest' ? 'Touch the healing shrine' :
         room?.type === 'trap' ? 'Claim the guarded cache' :
         room?.type === 'secret' ? "Accept the patron's gift" :
-        this.run.floor < MAX_FLOOR ? 'Find the descent' :
-        this.dungeon.rooms[this.dungeon.bossRoom].cleared ? 'Enter the seal' : 'Find the Fallen Necromancer',
+        this.run.floor < MAX_FLOOR ? 'Claim the shard · find the way down' :
+        this.dungeon.rooms[this.dungeon.bossRoom].cleared ? 'End the coronation' : 'Find the Crownless King',
       hp: this.player.hp,
       maxHp: this.run.stats.maxHp,
       mana: this.player.mana,

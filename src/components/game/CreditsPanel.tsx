@@ -32,7 +32,7 @@ export default function CreditsPanel() {
       <div className="rb-panel relative w-[min(470px,92vw)] p-7">
         <Corners />
         <h2 className="text-center font-display text-2xl font-bold tracking-[0.24em] text-[var(--bone)]">CREDITS</h2>
-        <p className="mt-1 text-center font-body text-xs italic text-[#a89dbd]">Riftbound: Echoes of the Fallen</p>
+        <p className="mt-1 text-center font-body text-xs italic text-[#a89dbd]">Riftbound: Crownfall</p>
         <GoldRule className="mx-auto mt-3" />
 
         <div className="rb-scroll mt-5 max-h-[48vh] overflow-y-auto pr-1">

@@ -19,10 +19,10 @@ export default function DeathScreen() {
       <div className="flex flex-col items-center">
         <p className="rb-smallcaps anim-fade-in text-xs text-[var(--ember)]">The run ends</p>
         <h2 className="anim-rise mt-3 max-w-[18ch] text-center font-display text-4xl font-extrabold leading-tight tracking-[0.16em] text-[var(--bone)] sm:text-5xl">
-          THE ECHOES CLAIM YOU
+          THE CROWNLESS TAKES YOU
         </h2>
         <p className="mt-3 text-center font-body text-sm italic text-[#a89dbd]">
-          The seal keeps its secret — for now.
+          Another shard slips from your hand — the coronation draws closer.
         </p>
 
         {stats && (

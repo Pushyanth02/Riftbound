@@ -4,6 +4,86 @@ All notable changes to RIFTBOUND are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to semantic versioning for its tagged releases.
 
+## [2.0.0] - Crownfall: The Full Redesign
+
+The complete redesign of the game design, characters, enemies, bosses and
+maps, recorded in [docs/REDESIGN.md](docs/REDESIGN.md). The combat engine,
+counters, room budgets and save format are untouched; every redesign change
+lives in the data-driven configuration, the authored room templates, and a
+small set of engine extensions (a new boss action, config-driven boss phase
+plans). All persistent identifiers (weapons, upgrades, relics, boons, pacts)
+are unchanged, so existing saves keep loading.
+
+### Changed
+
+- **Premise** - "Echoes of the Fallen" (break the seal, slay the
+  Necromancer) is replaced by **Crownfall**: the rift swallowed the keep of
+  **Vashtamor, a dead king who refused to stay buried**; his crown shattered
+  into three Ashen Shards, each held by a bearer in a lower stratum, and the
+  King's echo re-crowns itself each night. Menus, loading tips, death and
+  victory screens, objectives, portal prompts, README and banner all carry
+  the new identity.
+- **Characters** - the three starting weapons are now three named
+  Riftblades: **Serra, the Ashen Warden** (sword), **Kael, the Nightblade**
+  (knife, unlock at 12 shards) and **Brann, the Gravebreaker** (cleaver, 30
+  shards). Numeric profiles are unchanged; identity, names and lore are new.
+  The merchant becomes **the Tollman of the Drowned Cloister** ("Pay the
+  toll").
+- **Enemies** - the roster is rebuilt as ten named kinds over the six
+  readable behaviors: Barrow Ghoul, Cinder Hound, Sepulchral Adept, Cloister
+  Wretch, Tide Warden (guard counter), Bell Cantor (summoner counter),
+  Charnel Colossus, Shard Stalker, Spire Sentinel (guard counter), Null
+  Choir, plus the Sanguine Echo summon minion. Major kinds never roll elite
+  affixes (`EnemyDef.major`); cantors summon through `EnemyDef.summons`.
+- **Champions** - the two upper-floor champions become the three
+  shard-bearers, one per stratum: **Maugrim, the Graveblind** (floor 1),
+  **Cethlann of the Drowned Choir** (floor 2) and **Vethris, the Hollow
+  Vessel** (floor 3, a new third champion).
+- **Final boss** - the Fallen Necromancer is replaced by **Vashtamor, the
+  Crownless King** ("He Would Be Crowned Again"). Phase thresholds move to
+  55% / 25%, every phase has an authored action plan (`BOSS.phasePlan`), and
+  the new **`ring`** action fires a radial volley with three guaranteed
+  evenly-spaced gaps so safe ground is always one dodge away. The Fury pact
+  becomes **The Third Coronation**.
+- **Maps** - the three floors are redesigned strata with new pools, budgets
+  and ambience: **The Embergrave Barrows**, **The Drowned Cloister**, **The
+  Crownspire Sanctum**. Room-name pools are now authored per stratum
+  (`FLOOR_ROOM_NAMES`), and the room-template set is rebuilt with barrow /
+  cloister / spire identities (mound-pair, cairn-stagger, wake-pillar,
+  bellcote, broken-nave, sanctum, trial-ring, spike-gallery, vault,
+  reliquary) under the same reservation contract.
+- **Pacts -> Burdens of the Crown** - the six pacts are renamed (Debt of
+  Iron, Tithe of Blood, Hunger's Pace, Gaunt Vow, Bleak Ledger, The Third
+  Coronation) with identical effect shapes, reward multipliers and ids.
+- **Patrons & boons** - the patrons become **The Ashen Chorus**, **The
+  Still Water** and **The Hungering Dark**; all thirteen boons are renamed
+  around them (ids and effect values unchanged). Elite affixes become the
+  Galedrift / the Bulwark / the Sanguine.
+- **Objectives & flavor** - floor objectives read "Claim the shard - find
+  the way down" / "Find the Crownless King" / "End the coronation"; chamber
+  payoffs become The Still Water's Mercy, Sunken Cache and the Last Rites
+  fallback; boss-death toast becomes "The crown lies unclaimed".
+
+### Added
+
+- **`ring` boss action** - radial volley with configurable spokes and
+  guaranteed gaps (`BOSS.ringSpokes` / `BOSS.ringGaps`), interrupt-safe like
+  every other delayed callback.
+- **`EnemyDef.major` / `EnemyDef.summons`** - data flags that drive elite
+  exclusion and summoner minion choice.
+- **Third champion definition** - `CHAMPIONS[3]` (Vethris) so every
+  stratum's encounter room gets its own shard-bearer.
+- **docs/REDESIGN.md** - the full design record for the v2.0.0 redesign.
+
+### Verified
+
+`bun test` (33 tests), `bun run lint`, `bun x tsc --noEmit` and
+`bun run build:pages` all pass on this build. The dev server build was
+driven headlessly through menu -> burdens -> run -> chamber -> champion ->
+Vashtamor phases (including the new `ring` volley) -> victory and death
+screens with zero console errors; the new roster, room names, champions and
+portal prompts were inspected live through the scripted-QA handle.
+
 ## [1.2.0] - Phases 2-6: Optional Routes, Counters & Economy
 
 ### Added

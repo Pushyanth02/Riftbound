@@ -6,10 +6,11 @@ import { uiClick } from './shared';
 
 const TIPS = [
   'The dead do not rest here. Neither should you.',
-  'Gold spends. Wounds close. The seal does not care.',
+  'Gold spends. Wounds close. The rift does not care.',
   'Dodge through danger, not away from it.',
   'Elite foes carry elite coin.',
-  'The Necromancer keeps his promises.',
+  'The Tollman keeps his promises. He never said whose.',
+  'A guard\u2019s shield is a promise: break it by walking around it.',
 ];
 
 const TIP_INTERVAL_MS = 2800;
@@ -46,7 +47,7 @@ export default function LoadingScreen() {
       <h1 className="rb-title-glow mt-3 font-display text-4xl font-extrabold tracking-[0.14em] text-[var(--bone)] sm:text-5xl">
         RIFTBOUND
       </h1>
-      <p className="mt-1 font-body text-base italic text-[#c3aee8] sm:text-lg">Echoes of the Fallen</p>
+      <p className="mt-1 font-body text-base italic text-[#c3aee8] sm:text-lg">Crownfall</p>
 
       {problem ? (
         <div className="mt-10 w-[min(440px,84vw)] border border-[rgba(217,93,93,0.5)] bg-[rgba(30,16,20,0.92)] p-5 text-center" role="alert">
@@ -83,7 +84,7 @@ export default function LoadingScreen() {
                 <div className="rb-shimmer-bar h-full w-full" />
               </div>
               <p className="mt-3 text-center font-display text-[11px] font-semibold tracking-[0.26em] text-[var(--gold)]">
-                ENTERING THE RUINS...
+                ENTERING THE KEEP...
               </p>
             </>
           ) : (

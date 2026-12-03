@@ -21,18 +21,28 @@
 - Health/mana/XP/level, mana regen, i-frame blinking, hurt/death states
 - Potions (Q/F), interaction (E), inventory (I), pause (Esc), Tab minimap
 
-### Enemies (four behaviors, explicit state machines)
-- Gravewalker (Orc): melee approacher
-- Bloodspawn (Blood Monster): lunging ambusher
-- Rift Adept (Demon): ranged kiter with line-of-sight checks
-- Orc Warchief (elite): heavy telegraphed slams, knockback resistance
+### Enemies (six behaviors, explicit state machines — Crownfall roster)
+- Barrow Ghoul (Orc): melee approacher
+- Cinder Hound (Blood Monster): lunging ambusher
+- Sepulchral Adept (Demon): ranged kiter with line-of-sight checks
+- Cloister Wretch (Orc): faster, lighter melee rusher
+- Tide Warden (Orc): guard counter - 65% frontal DR, committed bash, exposed flank
+- Bell Cantor (Demon): summoner counter - 2.4 s interruptible cast, room-local cap
+- Charnel Colossus (Orc): heavy telegraphed slams, knockback resistance (major)
+- Shard Stalker (Blood Monster): quicker, harder lunges
+- Spire Sentinel (Orc): tougher guard counter (major)
+- Null Choir (Demon): faster ranged cadence
+- Sanguine Echo (Blood Monster): the shared summon minion
 - Telegraph flashes, stuck-detection sidestepping, per-enemy contact damage
   cooldowns, hurt/stun interrupts
 
-### Boss: The Fallen Necromancer
+### Boss: Vashtamor, the Crownless King
 - Cinematic intro (camera pan, roar, boss bar)
-- Phase 1: bolt fans, chasing AoE circles, echo summons
-- Phase 2 (at 50%): faster fans, shadow spikes, teleports, more summons
+- Phase 1 "The Hollow Court": bolt fans, chasing AoE circles, echo summons
+- Phase 2 "Rust of Crowns" (at 55%): ring volleys with guaranteed gaps, shadow
+  spikes, teleports, faster fans, more summons
+- Phase 3 "The Riftstorm Coronation" (25%, under The Third Coronation burden):
+  orbiting bolt storm, rings, spikes
 - Death: explosion sequence, relic + gold rewards, victory portal
 
 ### Roguelike systems

@@ -1,13 +1,13 @@
 /* Seeded procedural dungeon generation: rooms on a slot grid, L-corridors,
    typed rooms (including the authored optional routes: timed challenge,
    trap chamber and secret branch), gates for combat locks, spawn tables
-   (with elites and the two phase-3 counters), solid pillar obstacles,
+   (with elites and the two counters), solid pillar obstacles,
    rubble clutter, room templates with reserved thresholds and validation.
 
    Everything here is pure data + math (no Phaser) so the test suite can
    exercise it directly. */
 import { Rng, subSeed } from '../rng';
-import { ENEMIES, FLOORS, OPTIONAL_ROOMS, ROOM_ENEMY_CAP, ROOM_NAMES, type EnemyKind } from '../config';
+import { ENEMIES, FLOORS, FLOOR_ROOM_NAMES, OPTIONAL_ROOMS, ROOM_ENEMY_CAP, type EnemyKind } from '../config';
 import type { RoomType } from '../types';
 
 export interface Gate {
@@ -96,7 +96,7 @@ const GRID_ROWS = 3;
 const CORRIDOR_HALF = 1; // 3 tiles wide
 
 /* ------------------------------------------------------------------ */
-/* Room templates (phase 2)                                           */
+/* Room templates (v2.0.0 Crownfall set)                               */
 /* ------------------------------------------------------------------ */
 
 /** Authored layout descriptors. Each template declares the solid footprint
@@ -114,18 +114,21 @@ export interface RoomTemplate {
 }
 
 const TEMPLATES: RoomTemplate[] = [
-  /* twin aisles: classic read, leaves a center lane to dodge through */
-  { id: 'twin-aisles', fits: (r) => r.w >= 13 && r.h >= 9, mood: 'arena',
+  /* mound-pair: twin burial mounds, a center lane to dodge through */
+  { id: 'mound-pair', fits: (r) => r.w >= 13 && r.h >= 9, mood: 'arena',
     pillars: [[-4, 0], [4, 0]], decorations: [] },
-  /* staggered cover: forces diagonal approaches around pillars */
-  { id: 'staggered-cover', fits: (r) => r.w >= 14 && r.h >= 10, mood: 'arena',
+  /* cairn-stagger: stacked-stone cover forcing diagonal approaches */
+  { id: 'cairn-stagger', fits: (r) => r.w >= 14 && r.h >= 10, mood: 'arena',
     pillars: [[-3, -2], [3, 2]], decorations: [] },
-  /* broken colonnade: four posts, big rooms only */
-  { id: 'broken-colonnade', fits: (r) => r.w >= 16 && r.h >= 11, mood: 'arena',
+  /* wake-pillar: single standing stone for cramped halls */
+  { id: 'wake-pillar', fits: () => true, mood: 'arena', pillars: [[0, 0]], decorations: [] },
+  /* bellcote: twin north-south pillars carving an east-west lane */
+  { id: 'bellcote', fits: (r) => r.w >= 12 && r.h >= 10, mood: 'arena',
+    pillars: [[0, -3], [0, 3]], decorations: [] },
+  /* broken-nave: four pew-posts, big rooms only */
+  { id: 'broken-nave', fits: (r) => r.w >= 16 && r.h >= 11, mood: 'arena',
     pillars: [[-4, -2], [-4, 2], [4, -2], [4, 2]], decorations: [] },
-  /* single watch pillar for cramped halls */
-  { id: 'watch-pillar', fits: () => true, mood: 'arena', pillars: [[0, 0]], decorations: [] },
-  /* champion sanctum: torches flanking a shrine approach */
+  /* shard-bearer sanctum: torches flanking a shrine approach */
   { id: 'sanctum', fits: (r) => r.w >= 13, mood: 'shrine',
     pillars: [], decorations: [{ kind: 'torch', dx: -4, dy: 1 }, { kind: 'torch', dx: 4, dy: 1 }] },
   /* trial ring for timed challenges: pillars ring the arena edge */
@@ -477,9 +480,10 @@ function tryGenerate(seed: number, floor: number, forceAll = false): Dungeon | n
   }
 
   for (const r of rooms) {
-    const pool = ROOM_NAMES[r.type];
+    const floorNames = FLOOR_ROOM_NAMES[Math.min(floor, FLOOR_ROOM_NAMES.length) - 1];
+    const pool = floorNames[r.type];
     r.name = pool.length > 0 ? rng.pick(pool) : 'Unknown Hall';
-    if (r.type === 'boss') r.name = ROOM_NAMES.boss[0];
+    if (r.type === 'boss') r.name = floorNames.boss[0];
   }
 
   /* ---- gates: corridor mouths at each room edge ---- */
@@ -605,7 +609,7 @@ function tryGenerate(seed: number, floor: number, forceAll = false): Dungeon | n
       for (const t of gate.tiles) reserved.addCross(t.x, t.y, 1);
     }
     if (room.type === 'boss') {
-      /* the Necromancer lands here: keep the whole staging area clear */
+      /* the Crownless King lands here: keep the staging area clear */
       reserved.addRect(room.cx - 2, room.y + 4, 5, 4);
     }
 
@@ -618,7 +622,7 @@ function tryGenerate(seed: number, floor: number, forceAll = false): Dungeon | n
       /* pick a template first so reservations account for its anchors */
       const mood: RoomTemplate['mood'] = isChallenge ? 'trial' : 'arena';
       const pool = templatesFor(room, mood);
-      const template = pool.length > 0 ? rng.pick(pool) : TEMPLATES[3];
+      const template = pool.length > 0 ? rng.pick(pool) : TEMPLATES.find((t) => t.id === 'wake-pillar')!;
       room.template = template.id;
       /* challenge reward anchor: the trial totem at the far end */
       if (isChallenge) {
@@ -664,7 +668,7 @@ function tryGenerate(seed: number, floor: number, forceAll = false): Dungeon | n
         if (room.enemySpawns.some((s) => Math.abs(s.x - x) + Math.abs(s.y - y) < 3)) continue;
         if (room.obstacles.some((o) => manhattan(o.x, o.y, x, y) < 3)) continue;
         const kind = rng.weighted(theme.enemyPool).kind;
-        const elite = kind !== 'orcElite' && kind !== 'sentinel' && rng.chance(eliteChance);
+        const elite = !ENEMIES[kind].major && rng.chance(eliteChance);
         spawnEnemyAt(x, y, kind, elite);
       }
       /* a lit brazier watching over one corner */
@@ -732,10 +736,10 @@ function tryGenerate(seed: number, floor: number, forceAll = false): Dungeon | n
       room.template = 'sanctum';
       const elite = floor >= FLOORS.length - 1 || floor >= 2;
       if (elite) {
-        room.enemySpawns.push({ x: room.cx, y: room.cy + 2, kind: 'orcElite' });
+        room.enemySpawns.push({ x: room.cx, y: room.cy + 2, kind: 'colossus' });
       } else {
-        room.enemySpawns.push({ x: room.cx - 3, y: room.cy + 2, kind: 'orc' });
-        room.enemySpawns.push({ x: room.cx + 3, y: room.cy + 2, kind: 'orc' });
+        room.enemySpawns.push({ x: room.cx - 3, y: room.cy + 2, kind: 'ghoul' });
+        room.enemySpawns.push({ x: room.cx + 3, y: room.cy + 2, kind: 'ghoul' });
       }
       room.props.push({ kind: 'shrine', x: room.cx, y: room.cy - 1 });
       reserveAnchor(reserved, room.cx, room.cy - 1);
@@ -764,7 +768,7 @@ function tryGenerate(seed: number, floor: number, forceAll = false): Dungeon | n
       }
       room.props.push({ kind: 'chalice', x: room.cx + rng.int(-5, 5), y: room.cy - 2 });
     } else if (room.type === 'boss') {
-      /* the Necromancer himself is placed by the scene, not the spawn table */
+      /* the Crownless King himself is placed by the scene, not the spawn table */
       room.template = 'sanctum';
       room.props.push({ kind: 'altar', x: room.cx, y: room.y + 2 });
       /* four pillars in a loose diamond around the altar, clamped to the

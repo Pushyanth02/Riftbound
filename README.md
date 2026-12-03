@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="RIFTBOUND: Echoes of the Fallen" width="880" />
+  <img src="docs/assets/banner.svg" alt="RIFTBOUND: Crownfall" width="880" />
 </p>
 
 <h3 align="center">A dark-fantasy pixel-art action roguelike that runs entirely in your browser.</h3>
@@ -9,7 +9,7 @@
   <a href="#quick-start">Quick Start</a>&nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#features">Features</a>&nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#controls">Controls</a>&nbsp;&nbsp;·&nbsp;&nbsp;
-  <a href="#the-descent-pact">Pacts</a>&nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="#burdens-of-the-crown">Burdens</a>&nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#project-structure">Structure</a>&nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#documentation">Docs</a>
 </p>
@@ -25,25 +25,29 @@
 </p>
 
 <p align="center">
-  <a href="https://git.io/typing-svg"><img src="https://readme-typing-svg.demolab.com?font=Courier+Prime&size=17&duration=2800&pause=900&color=D9AD62&center=true&vCenter=true&width=640&lines=Descend+three+floors+of+the+ruined+keep...;Master+the+blade%2C+the+frost%2C+and+the+arcane...;Swear+pacts+for+a+richer+harvest+of+souls...;Break+the+echoes+gathering+at+the+seal." alt="Typing animation"></a>
+  <a href="https://git.io/typing-svg"><img src="https://readme-typing-svg.demolab.com?font=Courier+Prime&size=17&duration=2800&pause=900&color=D9AD62&center=true&vCenter=true&width=640&lines=Descend+the+rift-torn+keep+of+a+dead+king...;Claim+the+three+Ashen+Shards+from+their+bearers...;Swear+burdens+for+a+richer+harvest+of+souls...;End+the+coronation+of+the+Crownless+King." alt="Typing animation"></a>
 </p>
 
 ---
 
-## The Descent
+## Crownfall
 
-The seal beneath the ruined keep is weakening. Something is moving down there,
-wearing the shapes of the fallen. You go down with a blade, a handful of spells,
-and whatever the patrons of ember, frost and void are willing to trade you.
+The rift swallowed the keep of **Vashtamor**, a dead king who refused to stay
+buried. His crown shattered into three **Ashen Shards**, and each shard found a
+bearer somewhere below. While the shards are held, the King's echo re-crowns
+itself a little more each night. You are a **Riftblade** - bound to the rift,
+sworn to carry the shards out before the coronation completes.
 
-Every run is a freshly generated dungeon: rooms, corridors, champions, shrines,
-a merchant who keeps his promises, and at the bottom, the Necromancer. Die and
-the keep rearranges itself for the next fool. Earn soul shards either way.
+Every run is a freshly generated descent through three strata of the sunken
+keep: barrow mounds, a drowned cloister and an obsidian crown spire. Rooms,
+corridors, shard-bearing champions, shrines, the Tollman who keeps his promises,
+and at the bottom, Vashtamor himself. Die and the keep rearranges itself for
+the next Riftblade. Earn soul shards either way.
 
 <p align="center">
-  <img src="docs/assets/screenshots/gameplay1.png" alt="Exploring the Broken Courtyard" width="820" />
+  <img src="docs/assets/screenshots/gameplay1.png" alt="Exploring the Embergrave Barrows" width="820" />
 </p>
-<p align="center"><sub><b>Floor 1 - The Broken Courtyard.</b> Grid-based collision, y-sorted sprites, procedural layout.</sub></p>
+<p align="center"><sub><b>Floor 1 - The Embergrave Barrows.</b> Grid-based collision, y-sorted sprites, procedural layout.</sub></p>
 
 <p align="center">
   <img src="docs/assets/screenshots/combat1.png" alt="Melee combat with combo, hit sparks and damage numbers" width="820" />
@@ -59,19 +63,21 @@ the keep rearranges itself for the next fool. Earn soul shards either way.
 
 | System | What you get |
 |---|---|
-| **Procedural dungeon** | Seeded room-and-corridor generation, distinct floor biomes, deterministic reruns of any seed |
+| **Procedural dungeon** | Seeded room-and-corridor generation, three authored strata (Embergrave Barrows, Drowned Cloister, Crownspire Sanctum), deterministic reruns of any seed |
 | **Combat** | 3-hit melee combo with arc hitboxes, crits, hit-stop, knockback, dodge rolls with invulnerability frames |
+| **Riftblades** | Three heroes - Serra the Ashen Warden, Kael the Nightblade, Brann the Gravebreaker - each with its own reach, tempo and crit profile |
 | **Spellbook** | Fireball, Frost Nova, Arcane Bolt (multi-bolt upgrades), Whirlwind - each with mana cost and cooldown |
-| **Boons** | Patron offerings from Ember, Frost and Void in three rarities, offered at boon shrines |
+| **Boons** | Patron offerings from The Ashen Chorus, The Still Water and The Hungering Dark in three rarities, offered at boon shrines |
 | **Relics & loot** | 15+ relics, gold, souls, potions, chests, and weighted drop tables |
 | **Progression** | Level-ups with upgrade drafting, persistent meta shard rewards |
-| **The Descent Pact** | Six stackable difficulty pacts (Hades-style) that raise the danger and the shard harvest |
-| **Bosses** | Two floor Champions and a three-phase Necromancer with a dedicated fury phase |
+| **Burdens of the Crown** | Six stackable difficulty burdens that raise the danger and the shard harvest |
+| **Enemies** | A ten-kind roster across six readable behaviors - rushers, lungers, ranged skirmishers, heavies, shielded guard counters and interruptible summoners |
+| **Bosses** | Three shard-bearer champions and Vashtamor, the Crownless King - a three-phase final fight with a dedicated fury phase |
 | **HUD & minimap** | Live minimap with room discovery, hold-to-enlarge, boss bars, cooldown wheels |
-| **Persistence** | Runs save to localStorage; continue where you fell |
+| **Persistence** | Runs save to localStorage; continue where you fell (v1/v2 save compatibility preserved) |
 | **Audio** | Fully synthesized Web Audio soundtrack and SFX - zero audio assets, zero loading |
 | **Accessibility** | Reduced-FX mode, adjustable mix, keyboard remap-ready controls, ARIA-labelled UI |
-| **QA** | 28 deterministic gameplay/combat tests, CI on every push, F3 combat-timing debug overlay |
+| **QA** | 33 deterministic gameplay/combat tests, CI on every push, F3 combat-timing debug overlay |
 
 ## Quick Start
 
@@ -126,18 +132,18 @@ bun scripts/serve-pages.ts 4173   # http://localhost:4173/Riftbound/
 | **I** | Inventory |
 | **Esc** | Pause |
 
-## The Descent Pact
+## Burdens of the Crown
 
 Sworn before each run, stackable for a richer soul-shard harvest:
 
-| Pact | Shard bonus | Effect |
+| Burden | Shard bonus | Effect |
 |---|---|---|
-| Hardened Foes | +15% | Enemies endure +35% more punishment |
-| Relentless Foes | +15% | Enemies strike 25% harder |
-| Quickened Horrors | +10% | Enemies move 15% faster |
-| Frail Descent | +20% | You begin with 25% less health |
-| Barren Halls | +20% | Gold and healing are halved |
-| Boss Fury | +25% | The Necromancer enters a terrifying third phase |
+| Debt of Iron | +15% | Enemies endure +35% more punishment |
+| Tithe of Blood | +15% | Enemies strike 25% harder |
+| Hunger's Pace | +10% | Enemies move 15% faster |
+| Gaunt Vow | +20% | You begin with 25% less health |
+| Bleak Ledger | +20% | Gold and healing are halved |
+| The Third Coronation | +25% | Vashtamor crowns himself in rift-fire: a terrifying third phase |
 
 ## Project Structure
 
@@ -189,6 +195,7 @@ for attribution.
 
 | Doc | Contents |
 |---|---|
+| [Redesign record](docs/REDESIGN.md) | The v2.0.0 Crownfall redesign: premise, heroes, roster, bosses, strata |
 | [Next phases](docs/NEXT_PHASES.md) | The phased roadmap and acceptance checks |
 | [Development state](docs/DEVELOPMENT_STATE.md) | Checkpoints: what shipped, how it was verified, what is open |
 | [Art direction](docs/ART_DIRECTION.md) | Palette, typography, UI language |

@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Riftbound: Echoes of the Fallen",
+  title: "Riftbound: Crownfall",
   description:
-    "A dark fantasy pixel-art action roguelike. The seal is weakening - descend the ruined keep, gather what boons the dark offers, and hold the line.",
+    "A dark fantasy pixel-art action roguelike. The rift swallowed the keep of a dead king - claim the three Ashen Shards from their bearers and end the coronation of the Crownless King.",
   applicationName: "Riftbound",
   keywords: ["roguelike", "pixel art", "action RPG", "dark fantasy", "Phaser"],
 };

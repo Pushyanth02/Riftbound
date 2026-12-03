@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-label="RIFTBOUND: Echoes of the Fallen">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-label="RIFTBOUND: Crownfall">
   <defs>
     <radialGradient id="bgGlow" cx="50%" cy="62%" r="75%">
       <stop offset="0%" stop-color="#2a1f3d"/>
@@ -188,6 +188,6 @@
     <circle cx="600" cy="226.8" r="3.4" fill="#d9ad62" class="sealPulse"/>
   </g>
 
-  <text class="subtitle" x="600" y="262" text-anchor="middle">Echoes of the Fallen</text>
-  <text class="tagline" x="600" y="306" text-anchor="middle">DESCEND - FIGHT - BREAK THE ECHOES AT THE SEAL</text>
+  <text class="subtitle" x="600" y="262" text-anchor="middle">Crownfall</text>
+  <text class="tagline" x="600" y="306" text-anchor="middle">DESCEND - CLAIM THE SHARDS - BREAK THE CROWN</text>
 </svg>

@@ -5,6 +5,18 @@ headless) against the running dev server and the served static export.
 Every test below was actually executed; failures were fixed and re-verified
 unless noted.
 
+## v2.0.0 Crownfall redesign gates
+
+| # | Test | Result | Notes |
+|---|---|---|---|
+| R1 | Static + type gates | PASS | `bun test` (33 tests), `bun run lint`, `bun x tsc --noEmit`, `bun run build:pages` all green after the redesign |
+| R2 | New identity renders | PASS | Menu shows RIFTBOUND / Crownfall with the new tagline; burdens screen lists the three Riftblades (Serra/Kael/Brann) and the six renamed burdens |
+| R3 | New roster & maps | PASS | Floor 1 spawned Barrow Ghouls + Cinder Hounds with per-stratum room names (The Graveblind's Watch, Barrow Cache, The Long Stair...); floor 3 spawned Shard Stalkers, Null Choir, Spire Sentinels, Charnel Colossi |
+| R4 | Shard-bearer champion | PASS | Maugrim, the Graveblind (230 HP) guarded the floor-1 encounter room with title "First Bearer of the Ashen Shard" |
+| R5 | Vashtamor phases | PASS | Boss intro shows "Vashtamor, the Crownless King / He Would Be Crowned Again"; 560 HP; damage to 46% flipped phase 2, whose authored queue executed ring -> teleport -> fan -> spikes... with no errors |
+| R6 | Victory path | PASS | Boss death drops the "End the coronation" portal; entering it shows THE CROWN IS BROKEN; death screen reads THE CROWNLESS TAKES YOU |
+| R7 | Chamber choices | PASS | Combat clear offered The Still Water's Mercy / Sunken Cache / Cinder Blast; picking the build applied fireSplash +1 and closed the modal |
+
 ## Phases 2-6 gates
 
 | # | Test | Result | Notes |

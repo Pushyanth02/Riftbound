@@ -1,10 +1,10 @@
 /* Enemies: explicit state machines for six behaviors (melee, lunge, ranged,
    heavy, shielded guard and interruptible summoner), elite variants with
    floating health bars, burn/stun statuses, separation steering, bounded
-   path recovery around pillars, the two encounter-room Champions, and the
-   final Boss. */
+   path recovery around pillars, the three shard-bearer Champions, and
+   Vashtamor, the Crownless King. */
 import * as Phaser from 'phaser';
-import { BOSS, TILE, CHAMPIONS, CHANTER, ELITES, ENEMIES, GUARD, ROOM_ENEMY_CAP, type ChampionDef, type EliteDef, type EnemyDef, type EnemyKind } from '../config';
+import { BOSS, TILE, CHAMPIONS, CHANTER, ELITES, ENEMIES, GUARD, ROOM_ENEMY_CAP, type BossAction, type ChampionDef, type EliteDef, type EnemyDef, type EnemyKind } from '../config';
 import type { GameContext } from '../ctx';
 import { Entity, feetWalkable, dist2, gridLineOfSight, moveGrid } from './base';
 import { scaledEnemyStats } from '../dungeon/generator';
@@ -409,7 +409,7 @@ export class Enemy extends Hostile {
     const scaled = scaledEnemyStats(kind, ctx.run.floor);
     let maxHp = scaled.maxHp;
     let damage = scaled.damage;
-    if (elite && kind !== 'orcElite' && kind !== 'sentinel') {
+    if (elite && !ENEMIES[kind].major) {
       this.elite = ELITES[Phaser.Math.Between(0, ELITES.length - 1)];
       maxHp = Math.round(maxHp * this.elite.hpMult);
       damage = Math.round(damage * this.elite.dmgMult);
@@ -787,7 +787,7 @@ export class Enemy extends Hostile {
       }
       case 'summoner': {
         /* completed cast: summon up to the room-local cap, otherwise loose
-           a bolt volley so the chanter still threatens at full rooms */
+           a bolt volley so the cantor still threatens at full rooms */
         const minions = this.ctx.enemies.filter(
           (e) => e.alive && e.roomId === this.roomId && !e.isBoss && !e.isChampion && e !== this,
         ).length;
@@ -799,7 +799,7 @@ export class Enemy extends Hostile {
             const sx = this.castSpot.x + offset[0];
             const sy = this.castSpot.y + offset[1];
             if (!feetWalkable(this.ctx, sx, sy, 10, 6)) continue;
-            this.ctx.summonEnemy?.('bloodmon', sx, sy);
+            this.ctx.summonEnemy?.(this.def.summons ?? 'echo', sx, sy);
             placed++;
           }
           this.ctx.play('summon');
@@ -908,10 +908,16 @@ export class Enemy extends Hostile {
 }
 
 /* ------------------------------------------------------------------ */
-/* Champions: guard the encounter rooms of the upper floors             */
+/* Champions: the shard-bearers, one per stratum's encounter room      */
 /* ------------------------------------------------------------------ */
 
 type ChampionAction = 'slam' | 'charge' | 'warcry' | 'fan' | 'blink' | 'curse';
+
+/** Base kind per champion sprite: orc-grounded champions borrow the ghoul
+    base, demon-grounded the adept base (anim keys + base stats only). */
+function baseKindFor(sprite: 'orc' | 'bloodmon' | 'demon'): EnemyKind {
+  return sprite === 'orc' ? 'ghoul' : 'adept';
+}
 
 export class Champion extends Enemy {
   cdef: ChampionDef;
@@ -927,7 +933,7 @@ export class Champion extends Enemy {
   introDone = false;
 
   constructor(ctx: GameContext, cdef: ChampionDef, x: number, y: number) {
-    super(ctx, cdef.sprite === 'orc' ? 'orc' : 'demon', x, y);
+    super(ctx, baseKindFor(cdef.sprite), x, y);
     this.cdef = cdef;
     this.isChampion = true;
     const hp = Math.round(cdef.maxHp * ctx.run.pactMult('enemyHpMult'));
@@ -1215,10 +1221,8 @@ export class Champion extends Enemy {
 }
 
 /* ------------------------------------------------------------------ */
-/* The Fallen Necromancer (final boss)                                  */
+/* Vashtamor, the Crownless King (final boss)                          */
 /* ------------------------------------------------------------------ */
-
-type BossAction = 'fan' | 'spikes' | 'summon' | 'burst' | 'teleport' | 'walk' | 'storm';
 
 export class Boss extends Enemy {
   phase = 1;
@@ -1233,7 +1237,7 @@ export class Boss extends Enemy {
   introDone = false;
 
   constructor(ctx: GameContext, x: number, y: number) {
-    super(ctx, 'demon', x, y);
+    super(ctx, 'adept', x, y);
     this.isBoss = true;
     this.maxHp = Math.round(BOSS.maxHp * ctx.run.pactMult('enemyHpMult'));
     this.hp = this.maxHp;
@@ -1244,7 +1248,7 @@ export class Boss extends Enemy {
     this.shadow?.destroy();
     this.shadow = null;
     this.attachShadow(46, 16, 0.38);
-    this.sprite.play('demon_idle');
+    this.sprite.play(`${this.defSprite}_idle`);
     /* dark aura */
     this.ctx.fx.spawn('dark_mist', x, y, { scale: 2.2, duration: 100000, depth: y - 2, alpha: 0.85 });
   }
@@ -1308,7 +1312,7 @@ export class Boss extends Enemy {
     this.actionSeq++;
     this.ctx.refreshBossBar?.();
     /* ring of bolts on transformation */
-    const count = 12;
+    const count = BOSS.ringSpokes;
     const seq = ++this.actionSeq;
     for (let i = 0; i < count; i++) {
       const ang = (i / count) * Math.PI * 2;
@@ -1343,7 +1347,7 @@ export class Boss extends Enemy {
       if (!this.ctx.reducedFx) this.ctx.fx.spawn('bd_fire_bloom', this.x, this.y - 8, { scale: 1.4 });
     });
     this.ctx.play('enemyDeath');
-    this.sprite.play('demon_death');
+    this.sprite.play(`${this.defSprite}_death`);
     this.ctx.tweens.add({
       targets: this.sprite,
       alpha: 0,
@@ -1414,18 +1418,12 @@ export class Boss extends Enemy {
   }
 
   protected currentSpeed(): number {
-    const def = ENEMIES.demon;
-    return def.speed * this.ctx.run.pactMult('enemySpeedMult') * (this.slowUntil > this.ctx.now ? this.slowFactor : 1);
+    return this.def.speed * this.ctx.run.pactMult('enemySpeedMult') * (this.slowUntil > this.ctx.now ? this.slowFactor : 1);
   }
 
   private buildQueue(): void {
-    const base: BossAction[] =
-      this.phase === 1
-        ? ['fan', 'walk', 'burst', 'walk', 'summon', 'walk']
-        : this.phase === 2
-          ? ['fan', 'teleport', 'fan', 'spikes', 'walk', 'summon', 'burst', 'teleport']
-          : ['storm', 'teleport', 'fan', 'spikes', 'burst', 'storm', 'summon', 'teleport'];
-    this.actionQueue = base.slice();
+    /* authored action sets per phase (see BOSS.phasePlan in config) */
+    this.actionQueue = (BOSS.phasePlan[this.phase] ?? BOSS.phasePlan[1]).slice() as BossAction[];
     this.stateUntil = this.ctx.now + (this.phase === 1 ? 950 : this.phase === 2 ? 650 : 480);
   }
 
@@ -1445,8 +1443,8 @@ export class Boss extends Enemy {
     switch (action) {
       case 'fan': {
         this.performUntil = this.ctx.now + 700;
-        this.sprite.play('demon_atk1');
-        this.sprite.chain('demon_idle');
+        this.sprite.play(`${this.defSprite}_atk1`);
+        this.sprite.chain(`${this.defSprite}_idle`);
         const count = this.phase === 1 ? 5 : this.phase === 2 ? 7 : 9;
         const baseAng = Math.atan2(player.y - 10 - this.y, player.x - this.x);
         const spread = Phaser.Math.DegToRad(56);
@@ -1496,8 +1494,8 @@ export class Boss extends Enemy {
       }
       case 'summon': {
         this.performUntil = this.ctx.now + 1100;
-        this.sprite.play('demon_atk2');
-        this.sprite.chain('demon_idle');
+        this.sprite.play(`${this.defSprite}_atk2`);
+        this.sprite.chain(`${this.defSprite}_idle`);
         /* room-local summon budget: never pack the arena beyond the cap */
         const alive = this.ctx.enemies.filter((e) => e.alive && e.activated && !e.isBoss && e.roomId === this.roomId).length;
         const want = Math.min(BOSS.summonCount[this.phase - 1] ?? 3, ROOM_ENEMY_CAP - alive);
@@ -1538,8 +1536,8 @@ export class Boss extends Enemy {
       case 'storm': {
         /* phase-3 exclusive: orbiting bolt spiral around the player */
         this.performUntil = this.ctx.now + 2400;
-        this.sprite.play('demon_atk1');
-        this.sprite.chain('demon_idle');
+        this.sprite.play(`${this.defSprite}_atk1`);
+        this.sprite.chain(`${this.defSprite}_idle`);
         const cx = player.x;
         const cy = player.y;
         this.ctx.fx.spawnGround('bd_fire_sigil', cx, cy, { scale: 1.4 });
@@ -1562,6 +1560,37 @@ export class Boss extends Enemy {
                 radius: 11,
               });
             }
+          });
+        }
+        break;
+      }
+      case 'ring': {
+        /* radial volley with `ringGaps` guaranteed gaps evenly spread
+           around the ring: safe ground is always a dodge away */
+        this.performUntil = this.ctx.now + 1050;
+        this.sprite.play(`${this.defSprite}_atk1`);
+        this.sprite.chain(`${this.defSprite}_idle`);
+        this.ctx.fx.spawn('arcane_burst', this.x, this.y - 12, { scale: 0.8, tint: 0x9868e8 });
+        this.ctx.play('summon');
+        const spokes = BOSS.ringSpokes;
+        const gaps = BOSS.ringGaps;
+        const gapOffset = Math.floor(Math.random() * spokes);
+        for (let i = 0; i < spokes; i++) {
+          const inGap = Array.from({ length: gaps }, (_, g) => (gapOffset + Math.floor((g * spokes) / gaps)) % spokes).includes(i);
+          if (inGap) continue;
+          const ang = (i / spokes) * Math.PI * 2;
+          this.ctx.time.delayedCall(i * 75, () => {
+            if (!live()) return;
+            this.ctx.spawnProjectile({
+              x: this.x + Math.cos(ang) * 26,
+              y: this.y - 12 + Math.sin(ang) * 26,
+              angle: ang,
+              speed: BOSS.boltSpeed * speedMult,
+              damage: this.damage,
+              kind: 'bossBolt',
+              owner: 'enemy',
+              radius: 11,
+            });
           });
         }
         break;
