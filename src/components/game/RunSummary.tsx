@@ -28,6 +28,7 @@ export function RunSummary({ stats }: { stats: RunStats }) {
         ))}
       </div>
 
+      <div className="flex justify-center gap-4 mt-4">{stats.spells.map(spell=><span key={spell.id} className="flex items-center gap-1 text-[var(--gold)] text-xs"><img alt="" className="w-7 pixelated" src={assetPath(spell.icon)}/>{spell.name} {'I'.repeat(spell.rank)}</span>)}</div>
       {stats.relics.length > 0 && (
         <div className="mt-4">
           <p className="rb-smallcaps mb-2 text-center text-[9px] text-[var(--gold)]">Relics carried</p>

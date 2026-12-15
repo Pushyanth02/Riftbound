@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/lib/gameStore';
 import { assetPath } from '@/lib/assetPath';
-import { PATRONS, PLAYER_BASE } from '@/game/config';
+import { PATRONS } from '@/game/config';
 import { clamp01 } from './shared';
 import { Keycap } from './shared';
 import MinimapCanvas from './MinimapCanvas';
@@ -194,13 +194,14 @@ function BossBar({ boss }: { boss: BossState }) {
 
 /* --------------------------- ability slots --------------------------- */
 
-type CastSlot = 'melee' | 'fireball' | 'frost' | 'bolt' | 'whirl' | 'dodge';
+import type {CastSlot} from '@/game/spells';
 
 interface SlotDef {
   key: string;
   icon: string;
   label: string;
   slot: CastSlot;
+  rank?:number;
   cd: number;
   mana?: number;
   manaMax?: number;
@@ -220,6 +221,7 @@ function AbilitySlot({ def, onCast }: { def: SlotDef; onCast: (slot: CastSlot) =
       className="pointer-events-auto group relative h-14 w-14 shrink-0 cursor-pointer border border-[rgba(217,173,98,0.4)] bg-[rgba(30,24,44,0.92)] transition-[border-color,transform] hover:-translate-y-px hover:border-[var(--gold)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--gold)]"
     >
       <img src={assetPath(def.icon)} alt="" draggable={false} className={cn('pixelated h-9 w-9 transition-opacity', cooling && 'opacity-40')} />
+      {def.rank&&<span className="absolute right-1 top-1 text-[10px] text-[var(--gold)]">{'I'.repeat(def.rank)}</span>}
       {/* mana cost chip (bottom-left) */}
       {def.mana !== undefined && (
         <span
@@ -353,11 +355,9 @@ export default function Hud() {
           </span>
         </div>
       )}
-      {hud.boltCharge > 0 && <div className="absolute bottom-24 left-1/2 -translate-x-1/2 text-center text-xs text-[var(--bone)]">
-        {hud.boltCharge < 1 ? 'Charging Arcane Bolt' : hud.mana >= PLAYER_BASE.boltMana + PLAYER_BASE.boltChargeMana ? 'Release for piercing bolt' : 'Release for Arcane Bolt'}
-        <div className="mt-1 h-1 bg-[var(--stone)]"><div className="h-full bg-[var(--gold)]" style={{ width: `${hud.boltCharge * 100}%` }} /></div>
-      </div>}
-
+      {hud.charging&&<div className="absolute bottom-28 left-1/2 -translate-x-1/2 bg-black/80 p-2 text-center text-sm text-[var(--bone)]">
+ {hud.book.find(s=>s.id===hud.charging)?.name} · {hud.charge<1?'Charging':hud.mana>=(hud.book.find(s=>s.id===hud.charging)?.mana??0)+6?'Empowered':'Normal cast'}
+ <div className="mt-1 h-1 bg-[var(--stone)]"><div className="h-full bg-[var(--gold)]" style={{width:hud.charge*100+'%'}}/></div></div>}
       {/* room title card */}
       {roomTitle && (
         <div key={roomTitle.name} className="anim-rise absolute left-1/2 top-[15%] -translate-x-1/2 text-center">
@@ -402,14 +402,17 @@ export default function Hud() {
         </div>
       )}
 
+      <button type="button" className="absolute bottom-5 left-5 pointer-events-auto cursor-pointer bg-black/70 px-3 py-2 text-sm text-[var(--gold)]" onClick={()=>useGameStore.getState().cmdInventory(true)}>I · Spellbook</button>
       {/* bottom-center ability bar */}
-      <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-end gap-2">
+      <div className="rb-dock absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
         <AbilitySlot def={{ key: 'LMB', icon: '/assets/icons/melee.png', label: 'Melee attack', slot: 'melee', cd: c.melee }} onCast={cmdCast} />
-        <AbilitySlot def={{ key: 'RMB', icon: '/assets/icons/fireball.png', label: 'Fireball', slot: 'fireball', cd: c.fireball, mana: PLAYER_BASE.fireballMana, manaMax: hud.mana }} onCast={cmdCast} />
-        <AbilitySlot def={{ key: '1', icon: '/assets/icons/frost.png', label: 'Frost Nova', slot: 'frost', cd: c.frost, mana: PLAYER_BASE.frostMana, manaMax: hud.mana }} onCast={cmdCast} />
-        <AbilitySlot def={{ key: '2', icon: '/assets/icons/arcane.png', label: 'Arcane Bolt', slot: 'bolt', cd: c.bolt, mana: PLAYER_BASE.boltMana, manaMax: hud.mana }} onCast={cmdCast} />
-        <AbilitySlot def={{ key: '3', icon: '/assets/icons/whirlwind.png', label: 'Whirlwind', slot: 'whirl', cd: c.whirl, mana: PLAYER_BASE.whirlMana, manaMax: hud.mana }} onCast={cmdCast} />
-        <AbilitySlot def={{ key: 'SPC', icon: '/assets/icons/dodge.png', label: 'Dodge roll', slot: 'dodge', cd: c.dodge }} onCast={cmdCast} />
+        <div className="flex gap-2 bg-[#21162b]/90 p-1.5 border border-[#d9ad62]/60">
+ {hud.slots.map((id,i)=>{
+ const spell=hud.book.find(s=>s.id===id)!;
+ return <AbilitySlot key={id} def={{key:i===0?'1 / RMB':String(i+1),icon:spell.icon,label:spell.name,slot:i as CastSlot,cd:c.spells[id]??0,mana:spell.mana,manaMax:hud.mana,rank:spell.rank}} onCast={cmdCast}/>
+ })}
+ </div>
+        <AbilitySlot def={{ key: 'SPC', icon: '/assets/icons/dodge.png', label: 'Dash', slot: 'dodge', cd: c.dodge }} onCast={cmdCast} />
 
         <span className="mx-1 h-10 w-px bg-[rgba(217,173,98,0.25)]" aria-hidden="true" />
 

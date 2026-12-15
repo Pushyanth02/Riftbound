@@ -108,21 +108,21 @@ describe('weapon cadence and hit areas', () => {
 
 describe('input buffering and cooldown expiry', () => {
   const cadence = meleeCadenceFor('sword');
-  const cooldown = new RunState(1).stats.meleeCooldown; // 480 ms
+  const cooldown = new RunState(1).stats.meleeCooldown; // sword baseline
 
   test('early buffer: queued input fires on the frame the cooldown expires', () => {
     const tl = new MeleeTimeline();
-    /* swing 1 starts at t=0; the cooldown gate reopens at 480 */
+    /* swing 1 starts at t=0; the cooldown gate reopens at 355 */
     expect(tl.queue(0, cadence, cooldown)).toEqual({ type: 'swing-start', combo: 1 });
     const ev = runTimeline(tl, cadence, cooldown, [
       { at: 70, aim: 0 },     // windup -> active
       { at: 240 },            // active -> recover
       { at: 330 },            // recover -> none (cooldown still holds)
-      { at: 400, queue: true }, // early input: buffered until 560
-      { at: 470 },            // still cooling: buffered input must not fire
-      { at: 484, aim: 0.5 },  // cooldown expired: buffered swing fires
+      { at: 335, queue: true }, // early input: buffered until 495
+      { at: 354 },            // still cooling: buffered input must not fire
+      { at: 355, aim: 0.5 },  // cooldown expired: buffered swing fires
     ]);
-    expect(ev).toEqual(['active-start@70', 'recover-start@240', 'swing-end@330', 'swing-start@484']);
+    expect(ev).toEqual(['active-start@70', 'recover-start@240', 'swing-end@330', 'swing-start@355']);
     expect(tl.comboIndex).toBe(2);
   });
 
@@ -131,7 +131,8 @@ describe('input buffering and cooldown expiry', () => {
     tl.queue(0, cadence, cooldown);
     const ev = runTimeline(tl, cadence, cooldown, [
       { at: 70, aim: 0 },
-      { at: 240, queue: true }, // buffered until 400 - shorter than the cooldown
+      { at: 165, queue: true }, // buffered until 325
+      { at: 240 },
       { at: 330 },
       { at: 484, aim: 0 },     // buffer already expired: no swing
     ]);
@@ -158,7 +159,7 @@ describe('input buffering and cooldown expiry', () => {
     tl.queue(0, cadence, cooldown);
     const ev = runTimeline(tl, cadence, cooldown, [
       { at: 70, aim: 0 },
-      { at: 250, queue: true }, // buffered until 410, cooldown opens at 480
+      { at: 250, queue: true }, // buffered until 410, cooldown opens at 355
       { at: 411 },              // buffer expired - the input is lost
       { at: 520, queue: true }, // fresh input starts swing 2
     ]);

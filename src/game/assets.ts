@@ -98,7 +98,8 @@ export function loadTextures(scene: Phaser.Scene): void {
 
   scene.load.spritesheet('tiles_terrain', '/assets/tilesets/terrain.png', { frameWidth: 32, frameHeight: 32 });
   scene.load.spritesheet('tiles_walls', '/assets/tilesets/walls.png', { frameWidth: 32, frameHeight: 32 });
-  scene.load.spritesheet('prop_altar', '/assets/props/altar.png', { frameWidth: 224, frameHeight: 288 });
+  // The altar strip exceeds an 8192px texture limit. Only its first pose is used.
+ scene.load.binary('altar-source','/assets/props/altar.png');
   scene.load.spritesheet('prop_shrine', '/assets/props/shrine.png', { frameWidth: 160, frameHeight: 128 });
   scene.load.spritesheet('prop_chalice', '/assets/props/chalice.png', { frameWidth: 64, frameHeight: 64 });
   scene.load.image('prop_arch', '/assets/props/ruin_arch.png');
@@ -151,11 +152,11 @@ export function createAnimations(scene: Phaser.Scene): void {
     const frames = meta.durations.map((d, i) => ({
       key: textureKeyForEffect(key),
       frame: i,
-      duration: Math.max(16, Math.round(d)),
+      duration: Math.max(0,Math.round(d)-16),
     }));
     scene.anims.create({
       key: animKey,
-      frames,
+      frames,frameRate:62.5,
       repeat: meta.loop ? -1 : 0,
     });
     /* looping flight variants for projectile clips (flight-only subset) */
@@ -167,9 +168,9 @@ export function createAnimations(scene: Phaser.Scene): void {
           frames: meta.durations.slice(0, meta.flightFrames).map((d, i) => ({
             key: textureKeyForEffect(key),
             frame: i,
-            duration: Math.max(16, Math.round(d)),
+            duration: Math.max(0,Math.round(d)-16),
           })),
-          repeat: -1,
+          frameRate:62.5, repeat: -1,
         });
       }
     }

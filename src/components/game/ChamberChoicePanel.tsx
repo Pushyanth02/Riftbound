@@ -16,7 +16,7 @@ import type { ChamberChoice } from '@/game/types';
 const KIND_LABEL: Record<ChamberChoice['kind'], string> = {
   recovery: 'Recovery',
   bounty: 'Currency',
-  build: 'Build',
+  build: 'Build',spell:'Spellbook',
 };
 
 export default function ChamberChoicePanel() {
@@ -72,7 +72,7 @@ export default function ChamberChoicePanel() {
             TAKE ONE
           </h2>
           <GoldRule className="mx-auto mt-3" />
-          <p className="mt-2 font-body text-sm italic text-[#a89dbd]">Claim what the dead left behind</p>
+          <p className="mt-2 font-body text-sm italic text-[#a89dbd]">{choices.some(c=>c.kind==='spell')?'Open your spellbook with I after claiming to change slots':'Claim what the dead left behind'}</p>
         </div>
 
         <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-3">

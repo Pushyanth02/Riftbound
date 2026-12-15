@@ -1,3 +1,4 @@
+import {route} from '../src/game/dungeon/route';
 /// <reference types="bun-types" />
 import { expect, test } from 'bun:test';
 import { BOONS, MAX_FLOOR, PACTS, RELICS, TILE, UPGRADES } from '../src/game/config';
@@ -40,18 +41,23 @@ function fillFrom(d: Dungeon, walkable: Uint8Array): Set<number> {
   return seen;
 }
 
-const INTERACTABLE_PROPS = ['portal', 'shrine', 'chest', 'merchant', 'boonshrine', 'totem', 'soulpile'];
+const INTERACTABLE_PROPS = ['portal', 'shrine', 'chest', 'merchant', 'boonshrine', 'soulpile'];
 
 /* ------------------------------------------------------------------ */
 /* dungeon topology: main objective, optional routes, secrets          */
 /* ------------------------------------------------------------------ */
 
+function* arenas(seed:number,floor:number,maxAttempts=1){
+ const rows=route(seed,floor);
+ for(const [stage,row] of rows.entries())for(const [branch] of row.entries())yield generateDungeon(seed,floor,{stage,branch,maxAttempts});
+}
 test('128 seeds per floor: objective reachable with doors closed, secrets open, approach tiles walkable', () => {
   for (let seed = 0; seed < 128; seed++) {
     for (let floor = 1; floor <= MAX_FLOOR; floor++) {
-      const d = generateDungeon(seed, floor);
+      for(const d of arenas(seed,floor)){
       /* doors closed: the main objective never depends on optional rooms */
-      const closed = fillFrom(d, d.walkable);
+      const grid=d.walkable.slice();d.solids?.forEach(i=>grid[i]=0);
+      const closed = fillFrom(d, grid);
       /* doors open: the secret branch becomes reachable (post-open exits) */
       const open = fillFrom(d, walkableWithDoorsOpen(d));
 
@@ -101,7 +107,8 @@ test('128 seeds per floor: objective reachable with doors closed, secrets open, 
         expect(Math.abs(a.col - b.col) + Math.abs(a.row - b.row)).toBe(1);
       }
       /* determinism on the very first seed */
-      if (seed === 0) expect(generateDungeon(seed, floor)).toEqual(d);
+      if(seed===0)expect([...arenas(seed,floor)]).toContainEqual(d);
+      }
     }
   }
 });
@@ -110,13 +117,15 @@ test('the retry-limit fallback still produces a valid, fully connected layout', 
   /* maxAttempts: 0 skips straight to the deterministic fallback */
   for (const seed of [0, 1, 7, 42, 999, 123456]) {
     for (let floor = 1; floor <= MAX_FLOOR; floor++) {
-      const d = generateDungeon(seed, floor, { maxAttempts: 0 });
+      const fallback=[...arenas(seed,floor,0)];
+ expect(fallback.length).toBeGreaterThanOrEqual(7);
+ for(const d of fallback){
       const seen = fillFrom(d, d.walkable);
       for (const r of d.rooms) {
         if (r.type === 'secret') continue;
         expect(seen.has(r.cy * d.width + r.cx)).toBe(true);
       }
-      expect(d.rooms.length).toBeGreaterThanOrEqual(5);
+      }
     }
   }
 });
@@ -128,7 +137,7 @@ test('optional routes actually generate: challenges, trap chambers and secret br
   let trapPlates = 0;
   for (let seed = 0; seed < 64; seed++) {
     for (let floor = 1; floor <= MAX_FLOOR; floor++) {
-      const d = generateDungeon(seed, floor);
+      for(const d of arenas(seed,floor)){
       for (const r of d.rooms) {
         if (r.type === 'challenge') challenges++;
         if (r.type === 'trap') {
@@ -149,6 +158,7 @@ test('optional routes actually generate: challenges, trap chambers and secret br
         expect(d.rooms[door.secretRoom].type).toBe('secret');
       }
     }
+  }
   }
   expect(challenges).toBeGreaterThan(0);
   expect(traps).toBeGreaterThan(0);

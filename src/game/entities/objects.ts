@@ -47,7 +47,7 @@ export class Projectile extends Entity {
   constructor(ctx: GameContext, spawn: ProjectileSpawn) {
     const cfg = PROJECTILE_CONFIG[spawn.kind];
     const texKey = cfg.animKey.replace('_flight', '');
-    super(ctx.add.sprite(spawn.x, spawn.y, texKey, 0));
+    super(ctx.fx.acquire(spawn.x,spawn.y,texKey));
     this.ctx = ctx;
     this.kind = spawn.kind;
     this.owner = spawn.owner;
@@ -162,7 +162,7 @@ export class Projectile extends Entity {
     }
     this.state = 'dead';
     this.dead = true;
-    this.sprite.destroy();
+    this.ctx.fx.recycle(this.sprite);
   }
 }
 
@@ -182,37 +182,12 @@ export class Pickup extends Entity {
   collected = false;
 
   constructor(ctx: GameContext, kind: PickupKind, x: number, y: number, value: number) {
-    let anim: Phaser.GameObjects.Sprite | null = null;
-    let plain: Phaser.GameObjects.Image | null = null;
-    switch (kind) {
-      case 'coin':
-        anim = ctx.add.sprite(x, y, 'fx_coin_pickup', 0);
-        anim.play('fx_coin_pickup');
-        break;
-      case 'heart':
-        anim = ctx.add.sprite(x, y, 'fx_heart_pickup', 0);
-        anim.play('fx_heart_pickup');
-        break;
-      case 'mana':
-        anim = ctx.add.sprite(x, y, 'fx_mana_pickup', 0);
-        anim.play('fx_mana_pickup');
-        break;
-      case 'gem':
-        anim = ctx.add.sprite(x, y, 'fx_gem_pickup', 0);
-        anim.play('fx_gem_pickup');
-        break;
-      case 'soul':
-        anim = ctx.add.sprite(x, y, 'fx_soul_drain', 0);
-        anim.play('fx_soul_drain');
-        anim.setTint(0xb49ae8);
-        break;
-      case 'potion-h':
-      case 'potion-m':
-      default:
-        plain = ctx.add.image(x, y, kind === 'potion-h' ? 'icon_health_potion' : 'icon_mana_potion');
-        break;
-    }
-    super((anim ?? plain) as Phaser.GameObjects.Sprite);
+    const texture={coin:'fx_coin_pickup',heart:'fx_heart_pickup',mana:'fx_mana_pickup',gem:'fx_gem_pickup',soul:'fx_soul_drain','potion-h':'icon_health_potion','potion-m':'icon_mana_potion'}[kind];
+ const sprite=ctx.fx.acquire(x,y,texture);
+ if(texture.startsWith('fx_'))sprite.play({key:texture,repeat:-1});
+ else sprite.setScale(1.5);
+ if(kind==='soul')sprite.setTint(0xb49ae8);
+ super(sprite);
     this.ctx = ctx;
     this.kind = kind;
     this.value = value;
@@ -223,10 +198,6 @@ export class Pickup extends Entity {
     this.vx = Math.cos(ang) * speed;
     this.vy = Math.sin(ang) * speed;
     this.setPos(x, y);
-    if (plain) {
-      plain.setScale(1.5);
-      plain.setDepth(y);
-    }
   }
 
   update(dt: number): void {
@@ -265,7 +236,8 @@ export class Pickup extends Entity {
     }
   }
 
-  private collect(): void {
+  bank(){if(!this.collected&&['coin','soul','gem','potion-h','potion-m'].includes(this.kind))this.collect()}
+ private collect(): void {
     this.collected = true;
     this.state = 'dead';
     const player = this.ctx.player;
@@ -308,7 +280,7 @@ export class Pickup extends Entity {
         this.ctx.play('pickup');
         break;
     }
-    this.sprite.destroy();
+    this.ctx.fx.recycle(this.sprite);
   }
 }
 
@@ -361,7 +333,7 @@ export class Chest implements Interactable {
     this.ctx.fx.spawn('chest_open', this.x, this.y - 6, { scale: 1.2, depth: this.y + 2 });
     this.ctx.play('chest');
     if (this.roomId >= 0) this.ctx.onRoomLooted?.(this.roomId);
-    const rng = new Phaser.Math.RandomDataGenerator([String(this.x ^ this.y)]);
+    const rng = new Phaser.Math.RandomDataGenerator([String(this.ctx.dungeon.seed ^ this.x ^ this.y)]);
     /* gold burst */
     const gold = rng.between(15, 40);
     const coins = Math.min(7, 3 + Math.floor(gold / 10));
@@ -752,7 +724,7 @@ export class CrackedWall implements Interactable {
     this.x = sx / tiles.length;
     this.y = sy / tiles.length;
     for (const t of tiles) {
-      const img = ctx.add.image((t.x + 0.5) * TILE, (t.y + 0.5) * TILE, 'tiles_walls', 21);
+      const img = ctx.add.image((t.x + 0.5) * TILE, (t.y + 0.5) * TILE, 'tiles_walls', 52);
       img.setDepth((t.y + 1) * TILE - 1);
       img.setTint(0x8a8296);
       this.blocks.push(img);

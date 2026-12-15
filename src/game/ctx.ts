@@ -26,7 +26,8 @@ export interface ProjectileSpawn {
 }
 
 export interface GameContext extends Phaser.Scene, GridWorld {
-  fx: FxSystem;
+  encounter:import('./encounter').EncounterState;
+ fx: FxSystem;
   run: RunState;
   dungeon: Dungeon;
   player: Player;

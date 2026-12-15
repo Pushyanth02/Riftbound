@@ -2,6 +2,7 @@
 
 import { useGameStore } from '@/lib/gameStore';
 import { assetPath } from '@/lib/assetPath';
+import {Spellbook} from './Spellbook';
 import { PATRONS } from '@/game/config';
 import { uiClick } from './shared';
 import { Corners, DialogShell, GoldRule } from './shared';
@@ -26,11 +27,13 @@ export default function InventoryPanel() {
 
   return (
     <DialogShell label="Inventory" onEsc={() => cmdInventory(false)} z="z-40">
-      <div className="rb-panel relative w-[min(760px,94vw)] p-7">
+      <div className="rb-panel relative w-[min(880px,94vw)] p-6 rb-scroll max-h-[92vh] overflow-y-auto">
         <Corners />
-        <h2 className="text-center font-display text-2xl font-bold tracking-[0.28em] text-[var(--bone)]">INVENTORY</h2>
+        <h2 className="text-center font-display text-2xl font-bold tracking-[0.28em] text-[var(--bone)]">SPELLBOOK</h2>
         <GoldRule className="mx-auto mt-3" />
 
+        {hud&&<Spellbook hud={hud}/>}
+        <details className="mt-3"><summary className="cursor-pointer text-[var(--gold)] text-sm">Inventory, boons and hero stats</summary>
         <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-[1.25fr_1fr]">
           {/* relics & boons */}
           <section aria-label="Relics and boons">
@@ -99,6 +102,7 @@ export default function InventoryPanel() {
           </section>
         </div>
 
+        </details>
         <button type="button" className="rb-btn rb-btn-primary mt-7" autoFocus onClick={() => { uiClick(); cmdInventory(false); }}>
           Continue
         </button>

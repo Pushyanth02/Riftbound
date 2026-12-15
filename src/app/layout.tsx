@@ -3,6 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Riftbound: Crownfall",
+  icons:{icon:(process.env.NEXT_PUBLIC_BASE_PATH??"")+"/logo.svg"},
   description:
     "A dark fantasy pixel-art action roguelike. The rift swallowed the keep of a dead king - claim the three Ashen Shards from their bearers and end the coronation of the Crownless King.",
   applicationName: "Riftbound",

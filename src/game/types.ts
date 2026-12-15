@@ -1,3 +1,5 @@
+import type { SpellInfo, SpellLoadout, SpellId, CastSlot } from './spells';
+import type { RouteNode } from './dungeon/route';
 /* RIFTBOUND: ECHOES OF THE FALLEN - shared types (game <-> UI contract) */
 
 export type UiState =
@@ -87,7 +89,11 @@ export interface PactInfo {
 
 export interface HudState {
   objective: string;
-  boltCharge: number;
+  charge:number;
+ charging:SpellId|null;
+ slots:SpellLoadout;
+ book:SpellInfo[];
+ safe:boolean;
   hp: number;
   maxHp: number;
   mana: number;
@@ -105,10 +111,7 @@ export interface HudState {
   /** remaining cooldown fraction 0..1 keyed by slot */
   cooldowns: {
     melee: number;
-    fireball: number;
-    frost: number;
-    bolt: number;
-    whirl: number;
+    spells:Partial<Record<SpellId,number>>;
     dodge: number;
   };
   relics: RelicInfo[];
@@ -128,42 +131,10 @@ export interface BossState {
   champion?: boolean;
 }
 
-export interface MinimapRoom {
-  x: number; // tile coords
-  y: number;
-  w: number;
-  h: number;
-  type: RoomType;
-  discovered: boolean;
-  cleared: boolean;
-  current: boolean;
-  lockedTiles: { x: number; y: number }[];
-  /** marker for special contents (only meaningful when discovered) */
-  icon?: 'merchant' | 'champion' | 'boon' | 'shrine' | 'challenge' | 'trap' | 'secret' | 'chest' | null;
-  /** reward clue shown before the room is entered/opened (dashed outline) */
-  hinted?: boolean;
-}
-
-export interface MinimapCorridor {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  roomA: number;
-  roomB: number;
-  /** secret corridors stay hidden until their cracked wall opens */
-  hidden?: boolean;
-}
-
-export interface MinimapData {
-  rooms: MinimapRoom[];
-  corridors: MinimapCorridor[];
-  player: { x: number; y: number; heading: number };
-  width: number;
-  height: number;
-}
+export interface MinimapData {rows:RouteNode[][];path:number[]}
 
 export interface RunStats {
+  spells:SpellInfo[];
   seed: number;
   floor: number;
   level: number;
@@ -207,7 +178,7 @@ export interface ShopWare {
   desc: string;
   icon: string;
   price: number;
-  kind: 'potion-h' | 'potion-m' | 'relic' | 'boon';
+  kind: 'potion-h' | 'potion-m' | 'relic' | 'boon' | 'spell';
   sold: boolean;
   /** concrete stat delta or effect preview shown before purchase */
   preview?: string;
@@ -222,7 +193,7 @@ export interface ShopState {
 
 export interface ChamberChoice {
   id: string;
-  kind: 'recovery' | 'bounty' | 'build';
+  kind: 'recovery' | 'bounty' | 'build' | 'spell';
   name: string;
   desc: string;
   icon: string;
@@ -267,7 +238,8 @@ export type Command =
   | { type: 'boon'; index: number }
   | { type: 'chamber'; index: number }
   | { type: 'pacts:back' }
-  | { type: 'cast'; slot: 'melee' | 'fireball' | 'frost' | 'bolt' | 'whirl' | 'dodge' }
+  | { type:'cast';slot:CastSlot }
+  | { type:'equip';id:SpellId;index:number }
   | { type: 'potion'; kind: 'health' | 'mana' }
   | { type: 'settings'; settings: Settings }
   | { type: 'inventory'; open: boolean }
