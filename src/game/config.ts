@@ -22,9 +22,9 @@ export const ZOOM_MAX = 3.2;
     active window is how long the arc keeps accepting new targets, and the
     recovery must expire before the next buffered swing can start. */
 export const MELEE = {
-  windupMs: 70,
-  activeMs: 170,
-  recoverMs: 90,
+  windupMs: 55,
+  activeMs: 140,
+  recoverMs: 75,
   /** forward lunge applied at swing start (px), swings 1-2 and finisher */
   lungePx: 9,
   lungeFinisherPx: 14,
@@ -60,7 +60,7 @@ export const PLAYER_BASE = {
   maxMana: 60,
   moveSpeed: 150, // px/s world space
   meleeDamage: 12,
-  meleeCooldown: 480, // ms
+  meleeCooldown: 355, // ms
   meleeRange: 58, // px from body center
   meleeArcDeg: 100,
   critChance: 0.06,
@@ -81,9 +81,9 @@ export const PLAYER_BASE = {
   boltSpeed: 420,
   whirlDamage: 16,
   whirlMana: 14,
-  whirlCooldown: 3600,
+  whirlCooldown: 2600,
   whirlRadius: 92,
-  dodgeCooldown: 1400,
+  dodgeCooldown: 750,
   dodgeSpeed: 460,
   dodgeMs: 210,
   invulnMs: 650, // post-hit invulnerability
@@ -631,15 +631,13 @@ export const CONTROLS: { keys: string; action: string }[] = [
   { keys: 'W A S D', action: 'Move' },
   { keys: 'Mouse', action: 'Aim' },
   { keys: 'Left Click', action: 'Melee attack' },
-  { keys: 'Right Click', action: 'Fireball' },
-  { keys: 'Space', action: 'Dodge roll' },
-  { keys: '1', action: 'Frost Nova' },
-  { keys: '2', action: 'Tap for Arcane Bolt. Hold for a piercing cast (+6 mana).' },
-  { keys: '3', action: 'Whirlwind' },
+  { keys: 'Right Click', action: 'Spell slot 1' },
+  { keys: 'Space', action: 'Dash · attack during dash to strike' },
+  { keys: '1 2 3', action: 'Cast · hold to empower (+6 mana)' },
   { keys: 'Q', action: 'Drink health potion' },
   { keys: 'F', action: 'Drink mana potion' },
   { keys: 'E', action: 'Interact' },
-  { keys: 'Tab', action: 'Hold to enlarge minimap' },
-  { keys: 'I', action: 'Inventory' },
+  { keys: 'Tab', action: 'Hold for route map' },
+  { keys: 'I', action: 'Spellbook and inventory' },
   { keys: 'Esc', action: 'Pause' },
 ];

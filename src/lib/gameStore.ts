@@ -160,7 +160,7 @@ interface GameStore {
   cmdUpgrade: (index: number) => void;
   cmdBoon: (index: number) => void;
   cmdChamber: (index: number) => void;
-  cmdCast: (slot: 'melee' | 'fireball' | 'frost' | 'bolt' | 'whirl' | 'dodge') => void;
+  cmdCast: (slot: import('@/game/spells').CastSlot) => void;
   cmdPotion: (kind: 'health' | 'mana') => void;
   cmdInventory: (open: boolean) => void;
   cmdShopBuy: (index: number) => void;
@@ -265,7 +265,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
   cmdStart: (seed, pacts, weapon) => {
     /* a fresh run begins unsworn; the command carries the chosen oaths */
     set({ pactSelection: [] });
-    bus.command({ type: 'start', seed, pacts, weapon: weapon && WEAPONS[weapon].shards <= get().shards ? weapon : 'sword' });
+    bus.command({
+      type: 'start',
+      seed,
+      pacts,
+      weapon: weapon && WEAPONS[weapon].shards <= get().shards ? weapon : 'sword',
+    });
   },
   cmdContinue: () => bus.command({ type: 'continue' }),
   cmdRestart: () => bus.command({ type: 'restart' }),

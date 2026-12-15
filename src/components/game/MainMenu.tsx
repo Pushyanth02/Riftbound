@@ -29,7 +29,8 @@ export default function MainMenu() {
       if (buttons.length === 0) return;
       const idx = buttons.findIndex((b) => b === document.activeElement);
       const dir = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
-      const next = buttons[(idx + dir + buttons.length) % (idx === -1 ? buttons.length + dir : buttons.length)] ?? buttons[0];
+      const next =
+        buttons[(idx + dir + buttons.length) % (idx === -1 ? buttons.length + dir : buttons.length)] ?? buttons[0];
       e.preventDefault();
       next.focus();
     };
@@ -62,7 +63,7 @@ export default function MainMenu() {
   };
 
   return (
-    <div className="anim-fade-in absolute inset-0 z-40">
+    <div className="rb-cover anim-fade-in absolute inset-0 z-40">
       {/* Gradient fallback sits behind the keyart in case it is absent */}
       <div className="rb-menu-fallback absolute inset-0" />
       {artOk && (
@@ -71,31 +72,32 @@ export default function MainMenu() {
           alt=""
           onError={() => setArtOk(false)}
           draggable={false}
-          className="pixelated absolute inset-0 h-full w-full object-cover opacity-90"
+          className="rb-cover-art pixelated absolute h-full object-cover"
         />
       )}
-      {/* Readability scrims */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[rgba(14,10,20,0.45)] via-[rgba(14,10,20,0.16)] to-[rgba(14,10,20,0.9)]" />
-      <div className="rb-vignette absolute inset-0" />
-
-      <div className="relative flex h-full flex-col items-center justify-center px-6 pb-16 pt-10">
-        <header className="flex flex-col items-center text-center">
-          <p className="font-display text-[11px] font-semibold tracking-[0.44em] text-[var(--gold)]">
-            A DARK FANTASY ROGUELIKE
-          </p>
-          <h1 className="rb-title-glow mt-3 font-display text-6xl font-extrabold tracking-[0.12em] text-[var(--bone)] sm:text-7xl lg:text-8xl">
-            RIFTBOUND
-          </h1>
-          <p className="mt-2 font-body text-xl italic tracking-wide text-[#c3aee8] sm:text-2xl">
-            Crownfall
-          </p>
-          <p className="mt-5 max-w-md font-body text-sm text-[#b7ab97] sm:text-base">
-            The rift swallowed the keep of a dead king. His crown broke into three shards - and each found a bearer below.
+      <div className="rb-cover-shade absolute inset-0" />
+      <div className="cover-content">
+        <header>
+          <svg viewBox="0 0 160 54" width="145" aria-hidden="true" className="crest">
+            <g fill="none" stroke="currentColor" strokeWidth="1.4">
+              <path d="M4 30H52L63 41H97L108 30H156M60 17L72 26L80 6L88 26L100 17L96 36H64Z" />
+              <path d="M47 23L56 30M113 23L104 30M64 46H96" />
+            </g>
+            <path fill="#e6c478" d="M80 19L84 28L80 34L76 28Z M24 30L28 27L32 30L28 33ZM128 30L132 27L136 30L132 33Z" />
+          </svg>
+          <h1 className="font-display">Riftbound</h1>
+          <h2 className="font-display">Crownfall</h2>
+          <p className="font-body">
+            Claim the three Ashen Shards.
+            <br />
+            End the coronation of the Crownless King.
           </p>
         </header>
-
         {bootError ? (
-          <div className="mt-10 w-[min(420px,88vw)] border border-[rgba(217,93,93,0.5)] bg-[rgba(30,16,20,0.92)] p-5 text-center" role="alert">
+          <div
+            className="mt-10 w-[min(420px,88vw)] border border-[rgba(217,93,93,0.5)] bg-[rgba(30,16,20,0.92)] p-5 text-center"
+            role="alert"
+          >
             <p className="rb-smallcaps text-[11px] text-[#e08a8a]">THE DESCENT WAS HALTED</p>
             <p className="mt-2 font-body text-sm text-[#d8cfc4]">{bootError}</p>
             <button
@@ -112,7 +114,9 @@ export default function MainMenu() {
         ) : (
           <nav ref={navRef} className="mt-10 flex w-[260px] flex-col gap-2.5" aria-label="Main menu">
             <button
-              ref={(b) => { if (b) navButtons.current[0] = b; }}
+              ref={(b) => {
+                if (b) navButtons.current[0] = b;
+              }}
               type="button"
               className="rb-btn rb-btn-primary disabled:cursor-wait disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]"
               disabled={!canPlay}
@@ -123,7 +127,9 @@ export default function MainMenu() {
             </button>
             {saveInfo && (
               <button
-                ref={(b) => { if (b) navButtons.current[1] = b; }}
+                ref={(b) => {
+                  if (b) navButtons.current[1] = b;
+                }}
                 type="button"
                 className="rb-btn disabled:cursor-wait disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]"
                 disabled={!canPlay}
@@ -136,7 +142,9 @@ export default function MainMenu() {
               </button>
             )}
             <button
-              ref={(b) => { if (b) navButtons.current[2] = b; }}
+              ref={(b) => {
+                if (b) navButtons.current[2] = b;
+              }}
               type="button"
               className="rb-btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]"
               onClick={() => {
@@ -147,7 +155,9 @@ export default function MainMenu() {
               Settings
             </button>
             <button
-              ref={(b) => { if (b) navButtons.current[3] = b; }}
+              ref={(b) => {
+                if (b) navButtons.current[3] = b;
+              }}
               type="button"
               className="rb-btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]"
               onClick={() => {
@@ -158,7 +168,9 @@ export default function MainMenu() {
               Controls
             </button>
             <button
-              ref={(b) => { if (b) navButtons.current[4] = b; }}
+              ref={(b) => {
+                if (b) navButtons.current[4] = b;
+              }}
               type="button"
               className="rb-btn focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]"
               onClick={() => {
@@ -175,7 +187,12 @@ export default function MainMenu() {
       <footer className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <p className="flex items-center gap-1.5 font-body text-xs text-[#8d8398]">
-            <img src={assetPath('/assets/icons/ghost.png')} alt="" draggable={false} className="pixelated h-4 w-4 shrink-0" />
+            <img
+              src={assetPath('/assets/icons/ghost.png')}
+              alt=""
+              draggable={false}
+              className="pixelated h-4 w-4 shrink-0"
+            />
             <span className="tabular-nums text-[#b49ae8]">Soul shards: {recordsReady ? shards : 0}</span>
           </p>
           <p className="font-body text-xs text-[#8d8398]">
@@ -188,7 +205,7 @@ export default function MainMenu() {
             )}
           </p>
         </div>
-        <p className="shrink-0 font-display text-[10px] tracking-[0.24em] text-[#6f6580]">PHASER 3 · WEBGL</p>
+        <p className="shrink-0 font-display text-[10px] tracking-[0.24em] text-[#6f6580]">CROWNFALL · 3.0</p>
       </footer>
     </div>
   );

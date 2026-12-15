@@ -1,13 +1,28 @@
+import { spellIds, type SpellLoadout, type SpellId } from './spells';
+import { route } from './dungeon/route';
+import { Rng } from './rng';
 /* Run state (progression, upgrades, relics, boons, pacts, souls, derived
    stats) and helpers the scene/entities use. */
-import { MAX_FLOOR, WEAPONS, PLAYER_BASE, RELICS, UPGRADES, xpForLevel, BOONS, PACT_MAP, pactRewardMult, type BoonDef, type RelicDef } from './config';
+import {
+  MAX_FLOOR,
+  WEAPONS,
+  PLAYER_BASE,
+  RELICS,
+  UPGRADES,
+  xpForLevel,
+  BOONS,
+  PACT_MAP,
+  pactRewardMult,
+  type BoonDef,
+  type RelicDef,
+} from './config';
 import { z } from 'zod';
 import type { WeaponId, PactId, UpgradeId } from './types';
 
 /** Current checkpoint format version. Version 1 records (the pre-chamber
     format: weapon/boonIds/pacts/souls all optional) are still accepted;
     unknown future versions are rejected instead of half-loaded. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface DerivedStats {
   maxHp: number;
@@ -60,6 +75,9 @@ export interface DerivedStats {
 }
 
 export interface SaveData {
+  path?: number[];
+  slots?: SpellLoadout;
+  ranks?: Partial<Record<SpellId, number>>;
   version?: number;
   weapon?: WeaponId;
   seed: number;
@@ -80,32 +98,73 @@ export interface SaveData {
 }
 
 const count = z.number().int().nonnegative();
+const spell = z.enum(spellIds);
 const saveSchema = z.object({
+  path: z.array(z.number().int().min(0).max(1)).min(1).max(8).optional(),
+  slots: z.tuple([spell, spell, spell]).optional(),
+  ranks: z
+    .object(Object.fromEntries(spellIds.map((id) => [id, z.number().int().min(1).max(3).optional()])))
+    .strict()
+    .optional(),
   /* absent => version 1 (all newer optional fields defaulted below);
      newer than the current version => refuse rather than misload */
   version: z.number().int().min(1).max(SAVE_VERSION).optional(),
   weapon: z.enum(['sword', 'knife', 'cleaver']).default('sword'),
-  seed: z.number().int(), floor: count.min(1).max(MAX_FLOOR), level: count.min(1),
-  xp: count, gold: count, kills: count, timeMs: z.number().nonnegative(),
-  upgrades: z.array(z.tuple([z.custom<UpgradeId>((id) => UPGRADES.some((u) => u.id === id)), count]))
+  seed: z.number().int(),
+  floor: count.min(1).max(MAX_FLOOR),
+  level: count.min(1),
+  xp: count,
+  gold: count,
+  kills: count,
+  timeMs: z.number().nonnegative(),
+  upgrades: z
+    .array(z.tuple([z.custom<UpgradeId>((id) => UPGRADES.some((u) => u.id === id)), count]))
     .refine((entries) => entries.every(([id, n]) => n <= UPGRADES.find((u) => u.id === id)!.maxStacks)),
-  relicIds: z.array(z.string()), boonIds: z.array(z.string()).default([]),
-  pacts: z.array(z.custom<PactId>((id) => typeof id === 'string' && Object.hasOwn(PACT_MAP, id)))
-    .default([]).transform((ids) => [...new Set(ids)]),
-  souls: count.default(0), potions: z.object({ health: count, mana: count }),
-  hp: z.number().positive(), mana: z.number().nonnegative(),
+  relicIds: z.array(z.string()),
+  boonIds: z.array(z.string()).default([]),
+  pacts: z
+    .array(z.custom<PactId>((id) => typeof id === 'string' && Object.hasOwn(PACT_MAP, id)))
+    .default([])
+    .transform((ids) => [...new Set(ids)]),
+  souls: count.default(0),
+  potions: z.object({ health: count, mana: count }),
+  hp: z.number().positive(),
+  mana: z.number().nonnegative(),
 });
 
 export function parseSave(raw: string): SaveData | null {
   try {
     const result = saveSchema.safeParse(JSON.parse(raw));
-    return result.success ? result.data : null;
+    if (!result.success) return null;
+    const data: SaveData = result.data;
+    if (data.version === 3) {
+      const rows = route(data.seed, data.floor);
+      if (
+        !data.path ||
+        !data.path.every((b, i) => rows[i]?.[b]) ||
+        !data.slots ||
+        new Set(data.slots).size !== 3 ||
+        !data.slots.every((id) => data.ranks?.[id]) ||
+        !spellIds.slice(0, 3).every((id) => data.ranks?.[id])
+      )
+        return null;
+    }
+    return data;
   } catch {
     return null;
   }
 }
 
 export class RunState {
+  path = [0];
+  slots: SpellLoadout = ['fireball', 'frost', 'bolt'];
+  ranks: Partial<Record<SpellId, number>> = { fireball: 1, frost: 1, bolt: 1 };
+  get stage() {
+    return this.path.length - 1;
+  }
+  get branch() {
+    return this.path[this.stage];
+  }
   seed: number;
   floor = 1;
   level = 1;
@@ -125,7 +184,11 @@ export class RunState {
   mana = PLAYER_BASE.maxMana;
   stats: DerivedStats;
 
-  constructor(seed: number, pacts: PactId[] = [], readonly weapon: WeaponId = 'sword') {
+  constructor(
+    seed: number,
+    pacts: PactId[] = [],
+    readonly weapon: WeaponId = 'sword',
+  ) {
     this.seed = seed;
     this.pacts = pacts.slice();
     this.stats = computeStats(this);
@@ -209,6 +272,9 @@ export class RunState {
   toSave(): SaveData {
     return {
       version: SAVE_VERSION,
+      path: [...this.path],
+      slots: [...this.slots],
+      ranks: { ...this.ranks },
       weapon: this.weapon,
       seed: this.seed,
       floor: this.floor,
@@ -231,6 +297,11 @@ export class RunState {
   static fromSave(data: SaveData): RunState {
     const run = new RunState(data.seed, data.pacts ?? [], data.weapon);
     run.floor = data.floor;
+    if (data.version === 3 && data.slots && data.ranks && data.path) {
+      run.path = [...data.path];
+      run.slots = [...data.slots];
+      run.ranks = { ...data.ranks };
+    } else run.ranks.whirl = 1;
     run.level = data.level;
     run.xp = data.xp;
     run.xpNeed = xpForLevel(run.level);
@@ -257,14 +328,15 @@ function computeStats(run: RunState): DerivedStats {
   const hpMult = run.relics.reduce((acc, r) => acc * (r.effect.hpMult ?? 1), 1) * run.pactMult('playerHpMult');
   const healMult = run.pactMult('healMult');
   const boons = run.boons;
-  const boon = (key: keyof BoonDef['effect']): number => boons.reduce((acc, b) => acc + ((b.effect[key] as number | undefined) ?? 0), 0);
+  const boon = (key: keyof BoonDef['effect']): number =>
+    boons.reduce((acc, b) => acc + ((b.effect[key] as number | undefined) ?? 0), 0);
 
   return {
     maxHp: Math.round((PLAYER_BASE.maxHp + 20 * s('maxhp')) * hpMult),
     maxMana: PLAYER_BASE.maxMana + 20 * s('maxMana'),
     moveSpeed: PLAYER_BASE.moveSpeed * (1 + 0.1 * s('moveSpeed')),
     meleeDamage: PLAYER_BASE.meleeDamage * WEAPONS[run.weapon].damage * (1 + 0.15 * s('meleeDmg')),
-    meleeCooldown: PLAYER_BASE.meleeCooldown * WEAPONS[run.weapon].tempo / (1 + 0.12 * s('atkSpeed')),
+    meleeCooldown: (PLAYER_BASE.meleeCooldown * WEAPONS[run.weapon].tempo) / (1 + 0.12 * s('atkSpeed')),
     critChance: PLAYER_BASE.critChance + 0.08 * s('crit') + run.relics.reduce((a, r) => a + (r.effect.critAdd ?? 0), 0),
     critMult: PLAYER_BASE.critMult,
     fireballDamage: PLAYER_BASE.fireballDamage * (1 + 0.2 * s('spellDmg')),
@@ -336,14 +408,14 @@ export function splitBounty(base: number, piles: number, goldMult: number): numb
 
 /** Boon offering pool: unowned boons, weighted toward one patron per shrine. */
 export function boonOffering(run: RunState, patronWeight: import('./types').PatronId, count = 3): BoonDef[] {
-  const others = BOONS.filter((b) => b.patron !== patronWeight && !run.hasBoon(b.id));
+  const rng = new Rng(run.seed ^ (run.floor * 719) ^ (run.stage * 1023) ^ run.boons.length);
   const favored = BOONS.filter((b) => b.patron === patronWeight && !run.hasBoon(b.id));
   const rarityWeight = (r: string): number => (r === 'common' ? 5 : r === 'rare' ? 3 : 1);
   const pool: BoonDef[] = [];
   const takeWeighted = (list: BoonDef[]): BoonDef | null => {
     if (list.length === 0) return null;
     const total = list.reduce((a, b) => a + rarityWeight(b.rarity), 0);
-    let roll = Math.random() * total;
+    let roll = rng.next() * total;
     for (const b of list) {
       roll -= rarityWeight(b.rarity);
       if (roll <= 0) return b;
@@ -357,7 +429,7 @@ export function boonOffering(run: RunState, patronWeight: import('./types').Patr
     const rest = remaining();
     const fromFavored = favored.filter((b) => !pool.includes(b));
     /* 65% favored patron fills remaining slots first */
-    const list = fromFavored.length > 0 && Math.random() < 0.65 ? fromFavored : rest;
+    const list = fromFavored.length > 0 && rng.next() < 0.65 ? fromFavored : rest;
     const pick = takeWeighted(list);
     if (pick) pool.push(pick);
   }

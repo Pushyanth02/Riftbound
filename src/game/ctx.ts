@@ -26,6 +26,7 @@ export interface ProjectileSpawn {
 }
 
 export interface GameContext extends Phaser.Scene, GridWorld {
+  encounter: import('./encounter').EncounterState;
   fx: FxSystem;
   run: RunState;
   dungeon: Dungeon;
@@ -34,7 +35,12 @@ export interface GameContext extends Phaser.Scene, GridWorld {
   now: number;
   reducedFx: boolean;
   spawnProjectile(spawn: ProjectileSpawn): void;
-  spawnPickup(kind: 'coin' | 'heart' | 'mana' | 'gem' | 'potion-h' | 'potion-m' | 'soul', x: number, y: number, value?: number): void;
+  spawnPickup(
+    kind: 'coin' | 'heart' | 'mana' | 'gem' | 'potion-h' | 'potion-m' | 'soul',
+    x: number,
+    y: number,
+    value?: number,
+  ): void;
   summonEcho?(x: number, y: number): void;
   /** generic minion summon honoring the room-local enemy cap */
   summonEnemy?(kind: import('./config').EnemyKind, x: number, y: number): void;
@@ -53,7 +59,10 @@ export interface GameContext extends Phaser.Scene, GridWorld {
   /** boon hook: critical strikes detonate an ember burst */
   critBlast(x: number, y: number, damage: number): void;
   /** boon hook: room icons refresh after dynamic content is placed */
-  refreshMinimapIcon(roomId: number, icon: 'merchant' | 'champion' | 'boon' | 'shrine' | 'challenge' | 'trap' | 'secret' | 'chest' | null): void;
+  refreshMinimapIcon(
+    roomId: number,
+    icon: 'merchant' | 'champion' | 'boon' | 'shrine' | 'challenge' | 'trap' | 'secret' | 'chest' | null,
+  ): void;
   /** boss/champion bar re-emits immediately (phase transitions) */
   refreshBossBar?(): void;
   /** secret doors: flip walkable topology when a cracked wall breaks */

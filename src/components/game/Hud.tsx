@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/lib/gameStore';
 import { assetPath } from '@/lib/assetPath';
-import { PATRONS, PLAYER_BASE } from '@/game/config';
+import { PATRONS } from '@/game/config';
 import { clamp01 } from './shared';
 import { Keycap } from './shared';
 import MinimapCanvas from './MinimapCanvas';
@@ -37,8 +37,18 @@ function HpBar({ hud }: { hud: HudState }) {
   const ghostPct = clamp01(ghost / hud.maxHp) * 100;
   const low = hud.hp / hud.maxHp <= 0.25;
   return (
-    <div className="relative h-[22px] w-[260px] rb-bar-track" role="progressbar" aria-label="Health" aria-valuenow={hud.hp} aria-valuemin={0} aria-valuemax={hud.maxHp}>
-      <div className="absolute inset-y-0 left-0 bg-[#7e3a3a] transition-[width] duration-500 ease-out" style={{ width: `${ghostPct}%` }} />
+    <div
+      className="relative h-[22px] w-[260px] rb-bar-track"
+      role="progressbar"
+      aria-label="Health"
+      aria-valuenow={hud.hp}
+      aria-valuemin={0}
+      aria-valuemax={hud.maxHp}
+    >
+      <div
+        className="absolute inset-y-0 left-0 bg-[#7e3a3a] transition-[width] duration-500 ease-out"
+        style={{ width: `${ghostPct}%` }}
+      />
       <div
         className={cn('absolute inset-y-0 left-0 transition-[width] duration-150 ease-out', low && 'anim-pulse-soft')}
         style={{ width: `${pct}%`, background: 'linear-gradient(180deg, #e06a5e 0%, #c24343 55%, #93302f 100%)' }}
@@ -55,8 +65,18 @@ function HpBar({ hud }: { hud: HudState }) {
 function ManaBar({ hud }: { hud: HudState }) {
   const pct = clamp01(hud.mana / hud.maxMana) * 100;
   return (
-    <div className="relative h-[12px] w-[200px] rb-bar-track" role="progressbar" aria-label="Mana" aria-valuenow={hud.mana} aria-valuemin={0} aria-valuemax={hud.maxMana}>
-      <div className="absolute inset-y-0 left-0 transition-[width] duration-150 ease-out" style={{ width: `${pct}%`, background: 'linear-gradient(180deg, #a983ee 0%, #8357d6 60%, #6a41b4 100%)' }} />
+    <div
+      className="relative h-[12px] w-[200px] rb-bar-track"
+      role="progressbar"
+      aria-label="Mana"
+      aria-valuenow={hud.mana}
+      aria-valuemin={0}
+      aria-valuemax={hud.maxMana}
+    >
+      <div
+        className="absolute inset-y-0 left-0 transition-[width] duration-150 ease-out"
+        style={{ width: `${pct}%`, background: 'linear-gradient(180deg, #a983ee 0%, #8357d6 60%, #6a41b4 100%)' }}
+      />
     </div>
   );
 }
@@ -69,7 +89,10 @@ function XpBar({ hud }: { hud: HudState }) {
         LV {hud.level}
       </span>
       <div className="relative h-[6px] flex-1 rb-bar-track">
-        <div className="absolute inset-y-0 left-0 transition-[width] duration-200 ease-out" style={{ width: `${pct}%`, background: 'linear-gradient(90deg, #8a7040, #d9ad62)' }} />
+        <div
+          className="absolute inset-y-0 left-0 transition-[width] duration-200 ease-out"
+          style={{ width: `${pct}%`, background: 'linear-gradient(90deg, #8a7040, #d9ad62)' }}
+        />
       </div>
     </div>
   );
@@ -179,7 +202,13 @@ function BossBar({ boss }: { boss: BossState }) {
         aria-valuemin={0}
         aria-valuemax={boss.maxHp}
       >
-        <div className="absolute inset-y-0 left-0 transition-[width] duration-200" style={{ width: `${clamp01(boss.hp / boss.maxHp) * 100}%`, background: 'linear-gradient(180deg, #e06a5e 0%, #b53a3a 60%, #7d2727 100%)' }} />
+        <div
+          className="absolute inset-y-0 left-0 transition-[width] duration-200"
+          style={{
+            width: `${clamp01(boss.hp / boss.maxHp) * 100}%`,
+            background: 'linear-gradient(180deg, #e06a5e 0%, #b53a3a 60%, #7d2727 100%)',
+          }}
+        />
         {/* segment ticks every 10% */}
         <div className="absolute inset-0 flex">
           {Array.from({ length: 9 }, (_, i) => (
@@ -194,13 +223,14 @@ function BossBar({ boss }: { boss: BossState }) {
 
 /* --------------------------- ability slots --------------------------- */
 
-type CastSlot = 'melee' | 'fireball' | 'frost' | 'bolt' | 'whirl' | 'dodge';
+import type { CastSlot } from '@/game/spells';
 
 interface SlotDef {
   key: string;
   icon: string;
   label: string;
   slot: CastSlot;
+  rank?: number;
   cd: number;
   mana?: number;
   manaMax?: number;
@@ -219,7 +249,15 @@ function AbilitySlot({ def, onCast }: { def: SlotDef; onCast: (slot: CastSlot) =
       onClick={() => onCast(def.slot)}
       className="pointer-events-auto group relative h-14 w-14 shrink-0 cursor-pointer border border-[rgba(217,173,98,0.4)] bg-[rgba(30,24,44,0.92)] transition-[border-color,transform] hover:-translate-y-px hover:border-[var(--gold)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--gold)]"
     >
-      <img src={assetPath(def.icon)} alt="" draggable={false} className={cn('pixelated h-9 w-9 transition-opacity', cooling && 'opacity-40')} />
+      <img
+        src={assetPath(def.icon)}
+        alt=""
+        draggable={false}
+        className={cn('pixelated h-9 w-9 transition-opacity', cooling && 'opacity-40')}
+      />
+      {def.rank && (
+        <span className="absolute right-1 top-1 text-[10px] text-[var(--gold)]">{'I'.repeat(def.rank)}</span>
+      )}
       {/* mana cost chip (bottom-left) */}
       {def.mana !== undefined && (
         <span
@@ -233,7 +271,10 @@ function AbilitySlot({ def, onCast }: { def: SlotDef; onCast: (slot: CastSlot) =
       {/* ready shine: a thin gold line while the skill is off cooldown */}
       {!cooling && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-[var(--gold)]" />}
       {cooling && (
-        <span className="absolute inset-x-0 bottom-0 bg-[rgba(10,7,15,0.78)]" style={{ height: `${clamp01(def.cd) * 100}%` }}>
+        <span
+          className="absolute inset-x-0 bottom-0 bg-[rgba(10,7,15,0.78)]"
+          style={{ height: `${clamp01(def.cd) * 100}%` }}
+        >
           <span className="sr-only">cooling down</span>
         </span>
       )}
@@ -291,13 +332,20 @@ export default function Hud() {
 
       {/* top-left cluster */}
       <div className="absolute left-4 top-4 flex items-start gap-2">
-        <div aria-hidden="true" className="rb-panel pixelated h-12 w-12 shrink-0"
-          style={{ backgroundImage: `url('${assetPath('/assets/characters/player/idle.png')}')`, backgroundSize: '600px 100px', backgroundPosition: '-26px -31px' }} />
+        <div
+          aria-hidden="true"
+          className="rb-panel pixelated h-12 w-12 shrink-0"
+          style={{
+            backgroundImage: `url('${assetPath('/assets/characters/player/idle.png')}')`,
+            backgroundSize: '600px 100px',
+            backgroundPosition: '-26px -31px',
+          }}
+        />
         <div className="flex flex-col gap-1.5">
-        <HpBar hud={hud} />
-        <ManaBar hud={hud} />
-        <XpBar hud={hud} />
-        <RelicBoonRows hud={hud} />
+          <HpBar hud={hud} />
+          <ManaBar hud={hud} />
+          <XpBar hud={hud} />
+          <RelicBoonRows hud={hud} />
         </div>
       </div>
 
@@ -340,7 +388,11 @@ export default function Hud() {
       {/* boss bar */}
       {boss && <BossBar boss={boss} />}
 
-      {!boss && <p className="absolute left-1/2 top-5 -translate-x-1/2 bg-[var(--ink)]/80 px-3 py-1 text-center font-body text-sm text-[var(--gold)]">{hud.objective}</p>}
+      {!boss && (
+        <p className="absolute left-1/2 top-5 -translate-x-1/2 bg-[var(--ink)]/80 px-3 py-1 text-center font-body text-sm text-[var(--gold)]">
+          {hud.objective}
+        </p>
+      )}
       {/* timed trial countdown: the sand itself, clear of the boss bar */}
       {hud.challengeMs !== null && hud.challengeMs > 0 && (
         <div
@@ -348,16 +400,30 @@ export default function Hud() {
           role="timer"
           aria-label={`Trial time remaining ${Math.ceil(hud.challengeMs / 1000)} seconds`}
         >
-          <span className={cn('font-display text-sm font-bold tabular-nums tracking-widest', hud.challengeMs < 8000 ? 'text-[#d95252]' : 'text-[#e8cf9a]')}>
-            {Math.floor(hud.challengeMs / 60000)}:{String(Math.floor((hud.challengeMs % 60000) / 1000)).padStart(2, '0')}
+          <span
+            className={cn(
+              'font-display text-sm font-bold tabular-nums tracking-widest',
+              hud.challengeMs < 8000 ? 'text-[#d95252]' : 'text-[#e8cf9a]',
+            )}
+          >
+            {Math.floor(hud.challengeMs / 60000)}:
+            {String(Math.floor((hud.challengeMs % 60000) / 1000)).padStart(2, '0')}
           </span>
         </div>
       )}
-      {hud.boltCharge > 0 && <div className="absolute bottom-24 left-1/2 -translate-x-1/2 text-center text-xs text-[var(--bone)]">
-        {hud.boltCharge < 1 ? 'Charging Arcane Bolt' : hud.mana >= PLAYER_BASE.boltMana + PLAYER_BASE.boltChargeMana ? 'Release for piercing bolt' : 'Release for Arcane Bolt'}
-        <div className="mt-1 h-1 bg-[var(--stone)]"><div className="h-full bg-[var(--gold)]" style={{ width: `${hud.boltCharge * 100}%` }} /></div>
-      </div>}
-
+      {hud.charging && (
+        <div className="absolute bottom-28 left-1/2 -translate-x-1/2 bg-black/80 p-2 text-center text-sm text-[var(--bone)]">
+          {hud.book.find((s) => s.id === hud.charging)?.name} ·{' '}
+          {hud.charge < 1
+            ? 'Charging'
+            : hud.mana >= (hud.book.find((s) => s.id === hud.charging)?.mana ?? 0) + 6
+              ? 'Empowered'
+              : 'Normal cast'}
+          <div className="mt-1 h-1 bg-[var(--stone)]">
+            <div className="h-full bg-[var(--gold)]" style={{ width: hud.charge * 100 + '%' }} />
+          </div>
+        </div>
+      )}
       {/* room title card */}
       {roomTitle && (
         <div key={roomTitle.name} className="anim-rise absolute left-1/2 top-[15%] -translate-x-1/2 text-center">
@@ -372,10 +438,15 @@ export default function Hud() {
 
       {/* floor transition card */}
       {floorCard && (
-        <div key={floorCard.floor} className="anim-fade-in absolute inset-0 z-20 grid place-items-center bg-[rgba(10,7,15,0.6)]">
+        <div
+          key={floorCard.floor}
+          className="anim-fade-in absolute inset-0 z-20 grid place-items-center bg-[rgba(10,7,15,0.6)]"
+        >
           <div className="text-center">
             <p className="rb-smallcaps text-xs text-[var(--gold)]">Descending</p>
-            <h2 className="mt-2 font-display text-5xl font-extrabold tracking-[0.18em] text-[var(--bone)]">FLOOR {floorCard.floor}</h2>
+            <h2 className="mt-2 font-display text-5xl font-extrabold tracking-[0.18em] text-[var(--bone)]">
+              FLOOR {floorCard.floor}
+            </h2>
             <div className="mx-auto mt-3 h-px w-40 bg-gradient-to-r from-transparent via-[var(--gold)] to-transparent" />
             <p className="mt-3 font-body text-sm italic text-[#b7ab97]">{floorCard.name}</p>
           </div>
@@ -385,7 +456,10 @@ export default function Hud() {
       {/* toasts (below the minimap panel) */}
       <div className="absolute right-4 top-[286px] flex w-72 flex-col items-end gap-1.5">
         {toasts.map((t) => (
-          <div key={t.id} className="anim-toast-in pointer-events-none flex items-center gap-2 border border-[rgba(217,173,98,0.4)] bg-[rgba(25,20,37,0.94)] px-3 py-1.5">
+          <div
+            key={t.id}
+            className="anim-toast-in pointer-events-none flex items-center gap-2 border border-[rgba(217,173,98,0.4)] bg-[rgba(25,20,37,0.94)] px-3 py-1.5"
+          >
             {t.icon && <img src={assetPath(t.icon)} alt="" className="pixelated h-5 w-5" draggable={false} />}
             <span className="font-body text-xs text-[var(--bone)]">{t.text}</span>
           </div>
@@ -402,14 +476,44 @@ export default function Hud() {
         </div>
       )}
 
+      <button
+        type="button"
+        className="absolute bottom-5 left-5 pointer-events-auto cursor-pointer bg-black/70 px-3 py-2 text-sm text-[var(--gold)]"
+        onClick={() => useGameStore.getState().cmdInventory(true)}
+      >
+        I · Spellbook
+      </button>
       {/* bottom-center ability bar */}
-      <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-end gap-2">
-        <AbilitySlot def={{ key: 'LMB', icon: '/assets/icons/melee.png', label: 'Melee attack', slot: 'melee', cd: c.melee }} onCast={cmdCast} />
-        <AbilitySlot def={{ key: 'RMB', icon: '/assets/icons/fireball.png', label: 'Fireball', slot: 'fireball', cd: c.fireball, mana: PLAYER_BASE.fireballMana, manaMax: hud.mana }} onCast={cmdCast} />
-        <AbilitySlot def={{ key: '1', icon: '/assets/icons/frost.png', label: 'Frost Nova', slot: 'frost', cd: c.frost, mana: PLAYER_BASE.frostMana, manaMax: hud.mana }} onCast={cmdCast} />
-        <AbilitySlot def={{ key: '2', icon: '/assets/icons/arcane.png', label: 'Arcane Bolt', slot: 'bolt', cd: c.bolt, mana: PLAYER_BASE.boltMana, manaMax: hud.mana }} onCast={cmdCast} />
-        <AbilitySlot def={{ key: '3', icon: '/assets/icons/whirlwind.png', label: 'Whirlwind', slot: 'whirl', cd: c.whirl, mana: PLAYER_BASE.whirlMana, manaMax: hud.mana }} onCast={cmdCast} />
-        <AbilitySlot def={{ key: 'SPC', icon: '/assets/icons/dodge.png', label: 'Dodge roll', slot: 'dodge', cd: c.dodge }} onCast={cmdCast} />
+      <div className="rb-dock absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
+        <AbilitySlot
+          def={{ key: 'LMB', icon: '/assets/icons/melee.png', label: 'Melee attack', slot: 'melee', cd: c.melee }}
+          onCast={cmdCast}
+        />
+        <div className="flex gap-2 bg-[#21162b]/90 p-1.5 border border-[#d9ad62]/60">
+          {hud.slots.map((id, i) => {
+            const spell = hud.book.find((s) => s.id === id)!;
+            return (
+              <AbilitySlot
+                key={id}
+                def={{
+                  key: i === 0 ? '1 / RMB' : String(i + 1),
+                  icon: spell.icon,
+                  label: spell.name,
+                  slot: i as CastSlot,
+                  cd: c.spells[id] ?? 0,
+                  mana: spell.mana,
+                  manaMax: hud.mana,
+                  rank: spell.rank,
+                }}
+                onCast={cmdCast}
+              />
+            );
+          })}
+        </div>
+        <AbilitySlot
+          def={{ key: 'SPC', icon: '/assets/icons/dodge.png', label: 'Dash', slot: 'dodge', cd: c.dodge }}
+          onCast={cmdCast}
+        />
 
         <span className="mx-1 h-10 w-px bg-[rgba(217,173,98,0.25)]" aria-hidden="true" />
 
@@ -420,7 +524,12 @@ export default function Hud() {
           disabled={hud.potions.health <= 0}
           className="pointer-events-auto group relative h-14 w-14 shrink-0 border border-[rgba(217,173,98,0.4)] bg-[rgba(30,24,44,0.92)] transition-[border-color,transform] hover:-translate-y-px hover:border-[var(--gold)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--gold)] disabled:cursor-not-allowed disabled:opacity-45"
         >
-          <img src={assetPath('/assets/icons/health_potion.png')} alt="" className="pixelated mx-auto h-9 w-9" draggable={false} />
+          <img
+            src={assetPath('/assets/icons/health_potion.png')}
+            alt=""
+            className="pixelated mx-auto h-9 w-9"
+            draggable={false}
+          />
           <span className="rb-keycap absolute bottom-0.5 right-0.5 !px-1 !py-0 !text-[8px]">Q</span>
           <span className="absolute -right-1.5 -top-1.5 min-w-[18px] border border-[rgba(217,173,98,0.55)] bg-[#1c1729] px-1 text-center font-body text-[10px] font-bold tabular-nums text-[var(--bone)]">
             {hud.potions.health}
@@ -433,7 +542,12 @@ export default function Hud() {
           disabled={hud.potions.mana <= 0}
           className="pointer-events-auto group relative h-14 w-14 shrink-0 border border-[rgba(217,173,98,0.4)] bg-[rgba(30,24,44,0.92)] transition-[border-color,transform] hover:-translate-y-px hover:border-[var(--gold)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--gold)] disabled:cursor-not-allowed disabled:opacity-45"
         >
-          <img src={assetPath('/assets/icons/mana_potion.png')} alt="" className="pixelated mx-auto h-9 w-9" draggable={false} />
+          <img
+            src={assetPath('/assets/icons/mana_potion.png')}
+            alt=""
+            className="pixelated mx-auto h-9 w-9"
+            draggable={false}
+          />
           <span className="rb-keycap absolute bottom-0.5 right-0.5 !px-1 !py-0 !text-[8px]">F</span>
           <span className="absolute -right-1.5 -top-1.5 min-w-[18px] border border-[rgba(217,173,98,0.55)] bg-[#1c1729] px-1 text-center font-body text-[10px] font-bold tabular-nums text-[var(--bone)]">
             {hud.potions.mana}

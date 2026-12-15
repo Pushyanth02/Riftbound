@@ -17,6 +17,60 @@ export interface FxOptions {
 export class FxSystem {
   private scene: Phaser.Scene;
   private active = 0;
+  private free: Phaser.GameObjects.Sprite[] = [];
+  private leased = new Set<Phaser.GameObjects.Sprite>();
+  private warnings = new Set<Phaser.GameObjects.Graphics>();
+
+  acquire(x: number, y: number, key: string) {
+    const s = this.free.pop() ?? this.scene.add.sprite(x, y, key);
+    s.setTexture(key, 0)
+      .setPosition(x, y)
+      .setActive(true)
+      .setVisible(true)
+      .setDepth(y)
+      .setOrigin(0.5)
+      .setScale(1)
+      .clearTint()
+      .setAlpha(1)
+      .setRotation(0)
+      .setFlip(false, false);
+    s.anims.timeScale = 1;
+    this.leased.add(s);
+    return s;
+  }
+  recycle(s: Phaser.GameObjects.Sprite) {
+    if (!this.leased.delete(s)) return;
+    s.removeAllListeners(Phaser.Animations.Events.ANIMATION_COMPLETE);
+    s.stop();
+    s.setActive(false).setVisible(false);
+    if (this.free.length < 112) this.free.push(s);
+    else s.destroy();
+  }
+  /** Hazard graphics are never dropped by the cosmetic effect budget. */
+  warning(x: number, y: number, r: number, ms: number, live: () => boolean) {
+    const ring = this.scene.add.graphics().setDepth(6600);
+    this.warnings.add(ring);
+    this.scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: ms,
+      onUpdate: (t) => {
+        ring.clear();
+        if (!live()) return;
+        const k = t.getValue() ?? 0;
+        ring.fillStyle(0xfb2742, 0.17 + k * 0.16);
+        ring.fillCircle(x, y, r);
+        ring.lineStyle(1.5, 0xff9f84);
+        ring.strokeCircle(x, y, r);
+        ring.lineStyle(2, 0xffecbe);
+        ring.strokeCircle(x, y, r * k);
+      },
+      onComplete: () => {
+        this.warnings.delete(ring);
+        ring.destroy();
+      },
+    });
+  }
   private maxActive = 46;
   private maxActiveReduced = 22;
   private numbers: Phaser.GameObjects.Text[] = [];
@@ -30,7 +84,10 @@ export class FxSystem {
 
   /** Destroy every live effect (used when a floor is torn down). */
   clearAll(): void {
-    for (const s of this.live) s.destroy();
+    for (const s of this.leased) this.recycle(s);
+    for (const w of this.warnings) w.destroy();
+    this.warnings.clear();
+    this.hitstopUntil = 0;
     this.live.clear();
     this.active = 0;
     for (const n of this.numbers) n.destroy();
@@ -46,10 +103,11 @@ export class FxSystem {
     const meta = fxMeta[key];
     if (!meta) return null;
     const budget = this.reduced ? this.maxActiveReduced : this.maxActive;
+    if (this.reduced && ['blood_splat', 'slime_splat', 'embers', 'magic_motes', 'dark_mist'].includes(key)) return null;
     if (this.active >= budget && opts.depth !== 9999) return null;
 
     const texKey = `fx_${key}`;
-    const sprite = this.scene.add.sprite(x, y, texKey, 0);
+    const sprite = this.acquire(x, y, texKey);
     /* origin at the effect's authored pivot */
     sprite.setOrigin(meta.pivot[0] / meta.frameW, meta.pivot[1] / meta.frameH);
     if (opts.angle !== undefined) sprite.setRotation(Phaser.Math.DegToRad(opts.angle));
@@ -65,23 +123,21 @@ export class FxSystem {
     const finish = () => {
       this.active = Math.max(0, this.active - 1);
       this.live.delete(sprite);
-      sprite.destroy();
+      this.recycle(sprite);
       opts.onDone?.();
     };
-    if (meta.loop && opts.duration !== undefined && opts.duration > 0) {
+    const short = key === 'hit_spark' || key === 'crit_hit' || key === 'blood_splat' || key === 'slime_splat';
+    const duration =
+      opts.duration ??
+      (short ? 190 : key === 'greatsword' || key === 'melee_combo' || key === 'blink_dash' ? 245 : undefined);
+    if (meta.loop) {
       sprite.play(animKey);
-      this.scene.time.delayedCall(opts.duration, finish);
-    } else if (meta.loop) {
-      sprite.play(animKey);
-      this.scene.time.delayedCall(2500, finish);
+      this.scene.time.delayedCall(duration ?? 2500, finish);
     } else {
-      sprite.play(animKey);
       sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, finish);
-      /* safety net in case the event is missed on scene pause */
-      const total = meta.durations.reduce((a, b) => a + b, 0);
-      this.scene.time.delayedCall(total + 800, () => {
-        if (sprite.active) finish();
-      });
+      sprite.play(animKey);
+      if (duration) sprite.anims.timeScale = meta.durations.reduce((a, b) => a + b, 0) / duration;
+      else sprite.anims.timeScale = 1;
     }
     return sprite;
   }
@@ -104,7 +160,7 @@ export class FxSystem {
         strokeThickness: 3,
       });
       text.setOrigin(0.5);
-      text.setResolution(2);
+      if (this.scene.game.renderer.type === Phaser.WEBGL) text.setResolution(2);
     }
     text.setText(healed ? `+${Math.round(amount)}` : `${Math.round(amount)}`);
     const style = text.style;

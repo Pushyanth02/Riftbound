@@ -108,21 +108,21 @@ describe('weapon cadence and hit areas', () => {
 
 describe('input buffering and cooldown expiry', () => {
   const cadence = meleeCadenceFor('sword');
-  const cooldown = new RunState(1).stats.meleeCooldown; // 480 ms
+  const cooldown = new RunState(1).stats.meleeCooldown; // sword baseline
 
   test('early buffer: queued input fires on the frame the cooldown expires', () => {
     const tl = new MeleeTimeline();
-    /* swing 1 starts at t=0; the cooldown gate reopens at 480 */
+    /* swing 1 starts at t=0; the cooldown gate reopens at 355 */
     expect(tl.queue(0, cadence, cooldown)).toEqual({ type: 'swing-start', combo: 1 });
     const ev = runTimeline(tl, cadence, cooldown, [
-      { at: 70, aim: 0 },     // windup -> active
-      { at: 240 },            // active -> recover
-      { at: 330 },            // recover -> none (cooldown still holds)
-      { at: 400, queue: true }, // early input: buffered until 560
-      { at: 470 },            // still cooling: buffered input must not fire
-      { at: 484, aim: 0.5 },  // cooldown expired: buffered swing fires
+      { at: 70, aim: 0 }, // windup -> active
+      { at: 240 }, // active -> recover
+      { at: 330 }, // recover -> none (cooldown still holds)
+      { at: 335, queue: true }, // early input: buffered until 495
+      { at: 354 }, // still cooling: buffered input must not fire
+      { at: 355, aim: 0.5 }, // cooldown expired: buffered swing fires
     ]);
-    expect(ev).toEqual(['active-start@70', 'recover-start@240', 'swing-end@330', 'swing-start@484']);
+    expect(ev).toEqual(['active-start@70', 'recover-start@240', 'swing-end@330', 'swing-start@355']);
     expect(tl.comboIndex).toBe(2);
   });
 
@@ -131,9 +131,10 @@ describe('input buffering and cooldown expiry', () => {
     tl.queue(0, cadence, cooldown);
     const ev = runTimeline(tl, cadence, cooldown, [
       { at: 70, aim: 0 },
-      { at: 240, queue: true }, // buffered until 400 - shorter than the cooldown
+      { at: 165, queue: true }, // buffered until 325
+      { at: 240 },
       { at: 330 },
-      { at: 484, aim: 0 },     // buffer already expired: no swing
+      { at: 484, aim: 0 }, // buffer already expired: no swing
     ]);
     expect(ev).toEqual(['active-start@70', 'recover-start@240', 'swing-end@330']);
     expect(tl.phase).toBe('none');
@@ -144,10 +145,10 @@ describe('input buffering and cooldown expiry', () => {
     tl.queue(0, cadence, cooldown);
     const ev = runTimeline(tl, cadence, cooldown, [
       { at: 70, aim: 0 },
-      { at: 340 },             // active -> recover
+      { at: 340 }, // active -> recover
       { at: 410, queue: true }, // buffered until 570 - outlives the cooldown
-      { at: 500 },             // swing ends this frame...
-      { at: 516, aim: 0 },     // ...buffered swing fires on the next frame
+      { at: 500 }, // swing ends this frame...
+      { at: 516, aim: 0 }, // ...buffered swing fires on the next frame
     ]);
     expect(ev).toEqual(['active-start@70', 'recover-start@340', 'swing-end@500', 'swing-start@516']);
     expect(tl.comboIndex).toBe(2);
@@ -158,8 +159,8 @@ describe('input buffering and cooldown expiry', () => {
     tl.queue(0, cadence, cooldown);
     const ev = runTimeline(tl, cadence, cooldown, [
       { at: 70, aim: 0 },
-      { at: 250, queue: true }, // buffered until 410, cooldown opens at 480
-      { at: 411 },              // buffer expired - the input is lost
+      { at: 250, queue: true }, // buffered until 410, cooldown opens at 355
+      { at: 411 }, // buffer expired - the input is lost
       { at: 520, queue: true }, // fresh input starts swing 2
     ]);
     expect(ev).toEqual(['active-start@70', 'recover-start@250', 'swing-end@411', 'start@520']);
@@ -309,7 +310,18 @@ describe('slash arc targets', () => {
     /* exactly at reach + radius still counts */
     expect(inMeleeSector(px, py, 0, sector.reach, sector.arcRad, px + sector.reach, py, 12)).toBe(true);
     /* 45 degrees off-axis: inside the 50-degree half-arc */
-    expect(inMeleeSector(px, py, 0, sector.reach, sector.arcRad, px + 40 * Math.cos(Math.PI / 4), py + 40 * Math.sin(Math.PI / 4), 12)).toBe(true);
+    expect(
+      inMeleeSector(
+        px,
+        py,
+        0,
+        sector.reach,
+        sector.arcRad,
+        px + 40 * Math.cos(Math.PI / 4),
+        py + 40 * Math.sin(Math.PI / 4),
+        12,
+      ),
+    ).toBe(true);
     /* 90 degrees off-axis: outside */
     expect(inMeleeSector(px, py, 0, sector.reach, sector.arcRad, px, py + 40, 12)).toBe(false);
     /* behind the player */
@@ -328,10 +340,11 @@ describe('slash arc targets', () => {
        target not yet in the per-swing hit registry */
     const registry = new Set<unknown>();
     const strikeIfInside = (t: { x: number; y: number }): void => {
-      if (!registry.has(t) && inMeleeSector(px, py, tl.swingAngle, sector.reach, sector.arcRad, t.x, t.y, 12)) registry.add(t);
+      if (!registry.has(t) && inMeleeSector(px, py, tl.swingAngle, sector.reach, sector.arcRad, t.x, t.y, 12))
+        registry.add(t);
     };
-    const a = { x: px + 40, y: py };        // inside from the first frame
-    const b = { x: px + 40, y: py + 4 };    // enters after stepping in
+    const a = { x: px + 40, y: py }; // inside from the first frame
+    const b = { x: px + 40, y: py + 4 }; // enters after stepping in
     strikeIfInside(a);
     expect(registry.has(a)).toBe(true);
     /* B was outside during windup, then steps in mid-active */
@@ -439,7 +452,16 @@ describe('projectile stepping', () => {
   test('point-blank shots hit on the first sub-step, not after flying past', () => {
     for (const dt of FRAME_INTERVALS) {
       const target: SimTarget = { x: 32, y: 16, radius: 12, hits: 0 };
-      const r = simulateShot({ x: 16, y: 16, angle: 0, speed: 420, dt, radius: 9, targets: [target], blocked: new Set() });
+      const r = simulateShot({
+        x: 16,
+        y: 16,
+        angle: 0,
+        speed: 420,
+        dt,
+        radius: 9,
+        targets: [target],
+        blocked: new Set(),
+      });
       expect(target.hits).toBe(1);
       expect(r.dead).toBe(true);
       /* a target centered right on the spawn point */
@@ -453,13 +475,32 @@ describe('projectile stepping', () => {
     for (const dt of FRAME_INTERVALS) {
       const first: SimTarget = { x: 96, y: 16, radius: 12, hits: 0 };
       const second: SimTarget = { x: 160, y: 16, radius: 12, hits: 0 };
-      simulateShot({ x: 16, y: 16, angle: 0, speed: 420, dt, radius: 9, pierce: 1, targets: [first, second], blocked: new Set() });
+      simulateShot({
+        x: 16,
+        y: 16,
+        angle: 0,
+        speed: 420,
+        dt,
+        radius: 9,
+        pierce: 1,
+        targets: [first, second],
+        blocked: new Set(),
+      });
       expect(first.hits).toBe(1);
       expect(second.hits).toBe(1);
       /* without pierce the shot dies on the first target */
       const solo: SimTarget = { x: 96, y: 16, radius: 12, hits: 0 };
       const shielded: SimTarget = { x: 160, y: 16, radius: 12, hits: 0 };
-      const r = simulateShot({ x: 16, y: 16, angle: 0, speed: 420, dt, radius: 9, targets: [solo, shielded], blocked: new Set() });
+      const r = simulateShot({
+        x: 16,
+        y: 16,
+        angle: 0,
+        speed: 420,
+        dt,
+        radius: 9,
+        targets: [solo, shielded],
+        blocked: new Set(),
+      });
       expect(solo.hits).toBe(1);
       expect(shielded.hits).toBe(0);
       expect(r.dead).toBe(true);
@@ -487,7 +528,16 @@ describe('projectile stepping', () => {
     expect(gridLineOfSight(worldWith(new Set()), 16, 16, 80, 80)).toBe(true);
     /* the same policy holds along the stepped path of a fast shot */
     for (const dt of FRAME_INTERVALS) {
-      const r = simulateShot({ x: 16, y: 16, angle: Math.PI / 4, speed: 420, dt, radius: 9, targets: [], blocked: new Set(['1,1']) });
+      const r = simulateShot({
+        x: 16,
+        y: 16,
+        angle: Math.PI / 4,
+        speed: 420,
+        dt,
+        radius: 9,
+        targets: [],
+        blocked: new Set(['1,1']),
+      });
       expect(r.dead).toBe(true);
       expect(r.x).toBeLessThan(64);
       expect(r.y).toBeLessThan(64);
@@ -506,11 +556,29 @@ describe('projectile stepping', () => {
        removing the seal lets it reach the player */
     for (const dt of FRAME_INTERVALS) {
       const target: SimTarget = { x: player.x, y: player.y, radius: 12, hits: 0 };
-      const blockedShot = simulateShot({ x: enemyBolt.x, y: enemyBolt.y, angle: Math.PI, speed: 185, dt, radius: 10, targets: [target], blocked: sealed });
+      const blockedShot = simulateShot({
+        x: enemyBolt.x,
+        y: enemyBolt.y,
+        angle: Math.PI,
+        speed: 185,
+        dt,
+        radius: 10,
+        targets: [target],
+        blocked: sealed,
+      });
       expect(blockedShot.dead).toBe(true);
       expect(blockedShot.x).toBeGreaterThan(64);
       expect(target.hits).toBe(0);
-      const clearedShot = simulateShot({ x: enemyBolt.x, y: enemyBolt.y, angle: Math.PI, speed: 185, dt, radius: 10, targets: [target], blocked: new Set() });
+      const clearedShot = simulateShot({
+        x: enemyBolt.x,
+        y: enemyBolt.y,
+        angle: Math.PI,
+        speed: 185,
+        dt,
+        radius: 10,
+        targets: [target],
+        blocked: new Set(),
+      });
       expect(clearedShot.dead).toBe(true);
       expect(target.hits).toBe(1);
     }

@@ -557,3 +557,46 @@
 .rb-switch[data-state="checked"] [data-slot="switch-thumb"] {
   background: var(--gold);
 }
+
+/* Crownfall cover and field instruments */
+.rb-cover {background:#0d0913;overflow:hidden}
+.rb-cover-art {width:90%;right:-16%;object-position:50% 65%}
+.rb-cover-shade {background:linear-gradient(90deg,#0d0913 4%,#100a18 26%,#100a18e0 35%,transparent 66%),linear-gradient(0deg,#090711da,transparent 27%,transparent 77%,#09071199)}
+.cover-content {position:relative;display:flex;align-items:center;flex-direction:column;justify-content:center;width:48%;height:100%;padding-bottom:3vh;text-align:center;overflow:auto}
+.crest {margin:auto;color:#eac47c;filter:drop-shadow(0 0 14px #f9b95e66)}
+.cover-content h1 {font-weight:800;font-size:6.15vw;letter-spacing:-.045em;line-height:1.12;text-transform:uppercase;background:linear-gradient(#fffbde 28%,#e6c496 73%,#b47f4f);color:transparent;background-clip:text}
+.cover-content h2 {color:#cda4f5;font-size:1.35vw;font-weight:600;letter-spacing:.56em;text-transform:uppercase;padding-left:.56em;display:flex;align-items:center;justify-content:center;gap:1em}
+.cover-content h2:before,.cover-content h2:after {content:'';height:1px;width:4vw;background:linear-gradient(90deg,transparent,#b893c9)}
+.cover-content h2:after{transform:rotate(180deg)}
+.cover-content p{color:#d0bbc8;font-size:clamp(15px,1.35vw,22px);line-height:1.5;margin:3vh auto 0;font-style:italic}
+.cover-content nav{margin-top:4vh;width:clamp(245px,21vw,360px);gap:3px}
+.cover-content nav button {background:transparent;border:none;letter-spacing:.23em;font-size:clamp(12px,1vw,17px);color:#cabdce}
+.cover-content nav .rb-btn-primary {color:#211624;background:linear-gradient(105deg,#be8b50,#ffde98 52%,#c28f51);padding:15px 0;font-weight:800;margin-bottom:10px;clip-path:polygon(0 50%,6% 0,94% 0,100% 50%,94% 100%,6% 100%)}
+.cover-content nav .rb-btn-primary::before,.cover-content nav .rb-btn-primary::after {content:'◆';margin:0 16px;font-size:.72em}
+.cover-content nav .rb-btn-primary:hover {background:#ffdf98;transform:scale(1.03)}
+.cover-content nav button:not(.rb-btn-primary):is(:hover,:focus-visible){color:#ffe6ae;background:linear-gradient(90deg,transparent,#58376588,transparent)}
+.rb-panel {background:radial-gradient(ellipse at 50% -20%,#3c2d4b,#1c1628 60%,#100e18);box-shadow:0 20px 80px #040209bf,inset 0 0 0 4px #110a1999,inset 0 0 0 5px #d3ab6f33}
+.rb-card-sweep {background:radial-gradient(ellipse at top,#443159,#1a1425 65%);box-shadow:inset 0 0 0 5px #0a071535}
+.spellbook {margin-top:18px}
+.spell-cell{display:flex;align-items:center;text-align:left;gap:10px;padding:12px;background:#14101e;border:1px solid #d9ad6250;cursor:pointer;font-size:14px;color:#fff1d3}
+.spell-cell small {display:block;color:#bdadca;font-size:12px;margin-top:3px}
+.spell-cell[aria-pressed=true],.spell-cell:hover:enabled{background:linear-gradient(110deg,#4a3269,#281d32);border-color:#ecc278}
+.spell-cell:disabled {cursor:default;opacity:.68}
+.rb-dock {background:linear-gradient(#241c32ed,#0c0913fa);box-shadow:0 0 18px #100b1b99;padding:6px 14px;border:1px solid #d9ad627a}
+.rb-dock button img {margin:auto}
+.route {padding:5px;text-align:center}
+.route-track,.route-row {display:flex;align-items:center;justify-content:center;gap:4px}
+.route-track {margin-top:7px;gap:2px}
+.route-row {flex-direction:column}
+.route-row span {display:flex;gap:6px;align-items:center;padding:3px;border:1px solid #625267;color:#b5aabf;opacity:.6}
+.route-row img{width:15px;height:15px}
+.route-row .here,.route-row .visited,.route-row .next{opacity:1;color:#f3d196;border-color:#d9ad62}
+.route-row .here {background:#65468d;box-shadow:0 0 10px #a475e6}
+.route-row .next {border-color:#9d8ee0;color:#cfb6fe}
+.route-row .missed{opacity:.18}
+.route.expanded {position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);background:#100b1bf7;padding:24px;border:1px solid #cda558;width:min(440px,84vw);z-index:60}
+.route.expanded .route-track {flex-direction:column-reverse;gap:12px}
+.route.expanded .route-row{flex-direction:row;gap:12px}
+.route.expanded .route-row span{font-size:14px;padding:5px 12px}
+.route.expanded img{width:22px;height:22px}
+@media(max-height:680px){.cover-content h1{font-size:10vh}.cover-content nav{margin-top:2vh}.cover-content p{margin:1vh auto 0}.crest{height:6vh}.cover-content nav button{padding:6px}}

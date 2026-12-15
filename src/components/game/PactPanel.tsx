@@ -32,7 +32,7 @@ export default function PactPanel() {
 
   return (
     <DialogShell label="Burdens of the Crown" z="z-40" backdrop="bg-[rgba(10,7,15,0.86)]">
-      <div className="rb-panel relative w-[min(880px,96vw)] p-6 sm:p-8">
+      <div className="rb-panel relative w-[min(960px,96vw)] p-6 max-h-[95vh] overflow-y-auto rb-scroll">
         <Corners />
         <h2 className="text-center font-display text-2xl font-bold tracking-[0.26em] text-[var(--bone)] sm:text-3xl">
           BURDENS OF THE CROWN
@@ -42,19 +42,33 @@ export default function PactPanel() {
         </p>
         <GoldRule className="mx-auto mt-3" />
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-          <label className="font-body text-sm text-[var(--bone)]">
-            Riftblade
-            <select value={weapon} onChange={(event) => setWeapon(event.target.value as WeaponId)}
-              className="ml-2 border border-[var(--gold)] bg-[var(--ink)] px-2 py-1">
-              {(Object.keys(WEAPONS) as WeaponId[]).map((id) => (
-                <option key={id} value={id} disabled={shards < WEAPONS[id].shards}>
-                  {WEAPONS[id].name}{shards < WEAPONS[id].shards ? ` · ${WEAPONS[id].shards} shards required` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-          <span className="font-body text-xs text-[var(--bone)]">{WEAPONS[weapon].desc}</span>
+        <div className="grid grid-cols-3 gap-3 my-4">
+          {(Object.keys(WEAPONS) as WeaponId[]).map((id) => {
+            const blade = WEAPONS[id],
+              locked = shards < blade.shards;
+            return (
+              <button
+                type="button"
+                key={id}
+                className="spell-cell"
+                onClick={() => setWeapon(id)}
+                aria-pressed={weapon === id}
+                disabled={locked}
+              >
+                <img
+                  className="w-10 pixelated"
+                  src={assetPath(
+                    '/assets/icons/' + { sword: 'melee', knife: 'dodge', cleaver: 'whirlwind' }[id] + '.png',
+                  )}
+                  alt=""
+                />
+                <span>
+                  {blade.name}
+                  <small>{locked ? blade.shards + ' soul shards required' : blade.desc}</small>
+                </span>
+              </button>
+            );
+          })}
         </div>
         <div className="rb-scroll mt-4 grid max-h-[42vh] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
           {PACTS.map((pact) => {

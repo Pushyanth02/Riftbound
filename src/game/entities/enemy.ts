@@ -4,22 +4,27 @@
    path recovery around pillars, the three shard-bearer Champions, and
    Vashtamor, the Crownless King. */
 import * as Phaser from 'phaser';
-import { BOSS, TILE, CHAMPIONS, CHANTER, ELITES, ENEMIES, GUARD, ROOM_ENEMY_CAP, type BossAction, type ChampionDef, type EliteDef, type EnemyDef, type EnemyKind } from '../config';
+import {
+  BOSS,
+  TILE,
+  CHAMPIONS,
+  CHANTER,
+  ELITES,
+  ENEMIES,
+  GUARD,
+  ROOM_ENEMY_CAP,
+  type BossAction,
+  type ChampionDef,
+  type EliteDef,
+  type EnemyDef,
+  type EnemyKind,
+} from '../config';
 import type { GameContext } from '../ctx';
 import { Entity, feetWalkable, dist2, gridLineOfSight, moveGrid } from './base';
 import { scaledEnemyStats } from '../dungeon/generator';
 
 export type EnemyState =
-  | 'idle'
-  | 'detect'
-  | 'approach'
-  | 'position'
-  | 'telegraph'
-  | 'attack'
-  | 'recover'
-  | 'hurt'
-  | 'stunned'
-  | 'dead';
+  'idle' | 'detect' | 'approach' | 'position' | 'telegraph' | 'attack' | 'recover' | 'hurt' | 'stunned' | 'dead';
 
 const HALF_W = 11;
 const HALF_H = 7;
@@ -62,11 +67,8 @@ abstract class Hostile extends Entity {
   protected sidestepUntil = 0;
   protected sidestepDir = 1;
   protected deathHandled = false;
-  /* bounded path recovery: flank target + deadline while routing around a
-     pillar or wall corner instead of grinding into it */
-  protected detourUntil = 0;
-  protected detourX = 0;
-  protected detourY = 0;
+  private posture = 0;
+  private vulnerableUntil = 0;
   /* burn status (ember boons) */
   protected burnUntil = 0;
   protected burnDps = 0;
@@ -75,7 +77,14 @@ abstract class Hostile extends Entity {
   protected bar: Phaser.GameObjects.Graphics | null = null;
   protected barHideAt = 0;
 
-  constructor(ctx: GameContext, sprite: Phaser.GameObjects.Sprite, x: number, y: number, maxHp: number, damage: number) {
+  constructor(
+    ctx: GameContext,
+    sprite: Phaser.GameObjects.Sprite,
+    x: number,
+    y: number,
+    maxHp: number,
+    damage: number,
+  ) {
     super(sprite);
     this.ctx = ctx;
     this.maxHp = maxHp;
@@ -123,11 +132,16 @@ abstract class Hostile extends Entity {
     const room = this.ctx.dungeon.rooms[this.roomId];
     const angle = Math.random() * Math.PI * 2;
     for (let i = 0; i < 8; i++) {
-      const direction = angle + i * Math.PI / 4;
+      const direction = angle + (i * Math.PI) / 4;
       const x = this.ctx.player.x + Math.cos(direction) * distance;
       const y = this.ctx.player.y + Math.sin(direction) * distance;
-      if (x < room.x * TILE + HALF_W || x >= (room.x + room.w) * TILE - HALF_W ||
-          y < room.y * TILE + HALF_H || y >= (room.y + room.h) * TILE - HALF_H) continue;
+      if (
+        x < room.x * TILE + HALF_W ||
+        x >= (room.x + room.w) * TILE - HALF_W ||
+        y < room.y * TILE + HALF_H ||
+        y >= (room.y + room.h) * TILE - HALF_H
+      )
+        continue;
       if (feetWalkable(this.ctx, x, y, HALF_W, HALF_H)) {
         this.setPos(x, y);
         return;
@@ -136,7 +150,7 @@ abstract class Hostile extends Entity {
   }
 
   quenchBurn(): number {
-    const damage = this.burnDps * Math.max(0, this.burnUntil - this.ctx.now) / 1000;
+    const damage = (this.burnDps * Math.max(0, this.burnUntil - this.ctx.now)) / 1000;
     this.burnUntil = 0;
     this.burnDps = 0;
     return damage;
@@ -150,6 +164,7 @@ abstract class Hostile extends Entity {
 
   takeDamage(amount: number, opts: DamageOpts): void {
     if (this.aiState === 'dead' || this.aiState === 'idle') return;
+    if (this.ctx.now < this.vulnerableUntil) amount *= 1.4;
     this.hp -= amount;
     this.ctx.fx.damageNumber(this.x, this.y - 34 * this.sprite.scaleX, amount, opts.crit);
     const splat = this.defSprite === 'bloodmon' ? 'slime_splat' : 'blood_splat';
@@ -164,15 +179,35 @@ abstract class Hostile extends Entity {
     const resist = this.knockbackResist;
     const ang = Math.atan2(this.y - opts.sourceY, this.x - opts.sourceX);
     const kb = opts.knockback * (1 - resist);
-    const moved = moveGrid(this.ctx, this.x, this.y, Math.cos(ang) * kb * 0.12, Math.sin(ang) * kb * 0.12, HALF_W, HALF_H);
+    const moved = moveGrid(
+      this.ctx,
+      this.x,
+      this.y,
+      Math.cos(ang) * kb * 0.12,
+      Math.sin(ang) * kb * 0.12,
+      HALF_W,
+      HALF_H,
+    );
     this.setPos(moved.x, moved.y);
+    const limit = this.isBoss ? 120 : this.isChampion ? 85 : 36;
+    if (resist > 0 && this.ctx.now >= this.vulnerableUntil) {
+      this.posture += amount * 0.55 + opts.knockback * 0.1;
+      if (this.posture >= limit) {
+        this.posture = 0;
+        this.vulnerableUntil = this.ctx.now + 1200;
+        this.applyStun(650);
+        this.ctx.fx.spawn('shockwave', this.x, this.y, { scale: 0.85, duration: 250 });
+        this.ctx.toast(this.isBoss || this.isChampion ? 'Staggered · +40% damage' : 'Guard broken');
+        return;
+      }
+    }
     const interrupt = this.aiState === 'telegraph' || this.aiState === 'approach' || this.aiState === 'position';
-    if (interrupt && Math.random() > resist) {
+    if (interrupt && resist === 0) {
       this.aiState = 'hurt';
       this.stateUntil = this.ctx.now + 240;
       this.sprite.play(`${this.defSprite}_hurt`);
       this.sprite.chain(`${this.defSprite}_idle`);
-    } else if (opts.crit) {
+    } else if (opts.crit && resist === 0) {
       this.aiState = 'stunned';
       this.stateUntil = this.ctx.now + 420;
     }
@@ -214,6 +249,10 @@ abstract class Hostile extends Entity {
     this.bar.fillRect(x, y, w, 4);
     this.bar.fillStyle(pct > 0.5 ? 0xc2564f : pct > 0.25 ? 0xd98a3d : 0xd95252, 1);
     this.bar.fillRect(x, y, w * pct, 4);
+    if (this.knockbackResist > 0) {
+      this.bar.fillStyle(0xffcc66);
+      this.bar.fillRect(x, y + 5, w * Math.min(1, this.posture / 36), 2);
+    }
     if (this.eliteTint !== 0) {
       this.bar.lineStyle(1, this.eliteTint, 0.9);
       this.bar.strokeRect(x - 1.5, y - 1.5, w + 3, 7);
@@ -271,7 +310,10 @@ abstract class Hostile extends Entity {
 
   protected moveStep(vx: number, vy: number): void {
     const moved = moveGrid(this.ctx, this.x, this.y, vx, vy, HALF_W, HALF_H);
-    const blocked = Math.abs(moved.x - this.x) < 0.01 && Math.abs(moved.y - this.y) < 0.01 && (Math.abs(vx) > 0.01 || Math.abs(vy) > 0.01);
+    const blocked =
+      Math.abs(moved.x - this.x) < 0.01 &&
+      Math.abs(moved.y - this.y) < 0.01 &&
+      (Math.abs(vx) > 0.01 || Math.abs(vy) > 0.01);
     this.setPos(moved.x, moved.y);
     if (blocked) {
       if (this.stuckTimer === 0) this.stuckTimer = this.ctx.now;
@@ -283,40 +325,6 @@ abstract class Hostile extends Entity {
     } else {
       this.stuckTimer = 0;
     }
-  }
-
-  /* ---------------- bounded path recovery ---------------- */
-
-  /** Commit to a perpendicular flank point for at most ~0.9 s so an enemy
-      whose direct route is blocked (pillar on the same axis, wall corner)
-      walks around the obstruction instead of pressing into it. Both sides
-      are probed; whichever offers standing room wins. */
-  protected startDetour(toward: { x: number; y: number }): boolean {
-    if (this.ctx.now < this.detourUntil) return true;
-    for (const side of [this.sidestepDir, -this.sidestepDir]) {
-      const px = -toward.y * side;
-      const py = toward.x * side;
-      const tx = this.x + px * 96 + toward.x * 32;
-      const ty = this.y + py * 96 + toward.y * 32;
-      if (feetWalkable(this.ctx, tx, ty, HALF_W, HALF_H)) {
-        this.detourX = tx;
-        this.detourY = ty;
-        this.detourUntil = this.ctx.now + 900;
-        return true;
-      }
-    }
-    return false;
-  }
-
-  protected moveTowardDetour(dt: number, speed: number): void {
-    const dx = this.detourX - this.x;
-    const dy = this.detourY - this.y;
-    const d = Math.hypot(dx, dy);
-    if (d < 12) {
-      this.detourUntil = 0;
-      return;
-    }
-    this.moveStep((dx / d) * speed * (dt / 1000), (dy / d) * speed * (dt / 1000));
   }
 
   protected sidestep(): number {
@@ -421,7 +429,7 @@ export class Enemy extends Hostile {
     this.hp = maxHp;
     this.damage = damage;
     this.radius = this.def.size / 2;
-    this.sprite.setScale(this.def.scale);
+    this.sprite.setScale(this.def.scale * 1.22);
     this.sprite.setOrigin(0.5, 0.62);
     if (this.elite) this.sprite.setTint(this.elite.tint);
     this.attachShadow(this.def.size * 1.25, this.def.size * 0.4, 0.3);
@@ -468,7 +476,10 @@ export class Enemy extends Hostile {
         const diff = Math.abs(Phaser.Math.Angle.Wrap(ang - facing));
         if (diff < Phaser.Math.DegToRad(55)) {
           const blocked = Math.max(1, amount * (1 - GUARD.frontalDR));
-          this.ctx.fx.spawn('arcane_burst', this.x + Math.cos(ang) * 14, this.y - 8 + Math.sin(ang) * 14, { scale: 0.45, tint: 0xd9ad62 });
+          this.ctx.fx.spawn('arcane_burst', this.x + Math.cos(ang) * 14, this.y - 8 + Math.sin(ang) * 14, {
+            scale: 0.45,
+            tint: 0xd9ad62,
+          });
           this.ctx.play('swing');
           amount = blocked;
         }
@@ -505,33 +516,58 @@ export class Enemy extends Hostile {
       case 'melee':
       case 'heavy':
         return {
-          kind: 'strike', x: this.x, y: this.y, tx: this.x, ty: this.y,
+          kind: 'strike',
+          x: this.x,
+          y: this.y,
+          tx: this.x,
+          ty: this.y,
           radius: this.def.attackRange + (this.def.behavior === 'heavy' ? 26 : 14) + 16,
-          startedAt, endsAt: this.stateUntil,
+          startedAt,
+          endsAt: this.stateUntil,
         };
       case 'guard':
         return {
-          kind: 'lunge', x: this.x, y: this.y,
-          tx: this.telegraphTarget.x, ty: this.telegraphTarget.y,
-          radius: 52, startedAt, endsAt: this.stateUntil,
+          kind: 'lunge',
+          x: this.x,
+          y: this.y,
+          tx: this.telegraphTarget.x,
+          ty: this.telegraphTarget.y,
+          radius: 52,
+          startedAt,
+          endsAt: this.stateUntil,
         };
       case 'summoner':
         return {
-          kind: 'strike', x: this.x, y: this.y,
-          tx: this.castSpot.x, ty: this.castSpot.y,
-          radius: 44, startedAt, endsAt: this.stateUntil,
+          kind: 'strike',
+          x: this.x,
+          y: this.y,
+          tx: this.castSpot.x,
+          ty: this.castSpot.y,
+          radius: 44,
+          startedAt,
+          endsAt: this.stateUntil,
         };
       case 'lunge':
         return {
-          kind: 'lunge', x: this.x, y: this.y,
-          tx: this.telegraphTarget.x, ty: this.telegraphTarget.y,
-          radius: 46, startedAt, endsAt: this.stateUntil,
+          kind: 'lunge',
+          x: this.x,
+          y: this.y,
+          tx: this.telegraphTarget.x,
+          ty: this.telegraphTarget.y,
+          radius: 46,
+          startedAt,
+          endsAt: this.stateUntil,
         };
       case 'ranged':
         return {
-          kind: 'aim', x: this.x, y: this.y,
-          tx: this.telegraphTarget.x, ty: this.telegraphTarget.y,
-          radius: 30, startedAt, endsAt: this.stateUntil,
+          kind: 'aim',
+          x: this.x,
+          y: this.y,
+          tx: this.telegraphTarget.x,
+          ty: this.telegraphTarget.y,
+          radius: 30,
+          startedAt,
+          endsAt: this.stateUntil,
         };
       default:
         return null;
@@ -545,7 +581,9 @@ export class Enemy extends Hostile {
     this.destroyBar();
     this.sprite.play(`${this.def.sprite}_death`);
     this.sprite.clearTint();
-    this.ctx.fx.spawn(this.def.sprite === 'bloodmon' ? 'slime_splat' : 'death_poof', this.x, this.y - 6, { scale: 0.8 });
+    this.ctx.fx.spawn(this.def.sprite === 'bloodmon' ? 'slime_splat' : 'death_poof', this.x, this.y - 6, {
+      scale: 0.8,
+    });
     this.ctx.play('enemyDeath');
     this.ctx.tweens.add({
       targets: this.sprite,
@@ -620,18 +658,24 @@ export class Enemy extends Hostile {
 
   protected currentSpeed(): number {
     const eliteMult = this.elite ? this.elite.speedMult : 1;
-    return this.def.speed * this.ctx.run.pactMult('enemySpeedMult') * eliteMult * (this.slowUntil > this.ctx.now ? this.slowFactor : 1);
+    return (
+      this.def.speed *
+      this.ctx.run.pactMult('enemySpeedMult') *
+      eliteMult *
+      (this.slowUntil > this.ctx.now ? this.slowFactor : 1)
+    );
   }
 
   private updateApproach(dist: number, toward: { x: number; y: number }, speed: number, dt: number): void {
     const player = this.ctx.player;
     const sep = this.separation(dt);
     const hasLos = gridLineOfSight(this.ctx, this.x, this.y, player.x, player.y);
-    /* detour bookkeeping: cancel as soon as the player is visible again,
-     engage one when the direct route is screened (pillar on the axis, wall) */
-    if (hasLos) this.detourUntil = 0;
-    else if (this.ctx.now < this.detourUntil || this.startDetour(toward)) {
-      this.moveTowardDetour(dt, speed);
+    if (!hasLos || (this.stuckTimer && this.ctx.now - this.stuckTimer > 160)) {
+      const next = this.ctx.encounter.steer(this.ctx, this.ctx.now, this.x, this.y, player.x, player.y);
+      const dx = next.x - this.x,
+        dy = next.y - this.y;
+      const step = Math.min(1, (speed * dt) / 1000 / (Math.hypot(dx, dy) || 1));
+      this.moveStep(dx * step, dy * step);
       return;
     }
     switch (this.def.behavior) {
@@ -641,10 +685,10 @@ export class Enemy extends Hostile {
           this.beginTelegraph();
           return;
         }
-        const side = this.sidestep();
+        const side = this.sidestep() || (dist > 95 ? (this.ctx.enemies.indexOf(this) % 2 ? 1 : -1) : 0);
         this.moveStep(
           (toward.x * 0.9 + -toward.y * 0.45 * side) * speed * (dt / 1000) + sep.x,
-          toward.y * speed * (dt / 1000) + sep.y,
+          (toward.y * 0.9 + toward.x * 0.45 * side) * speed * (dt / 1000) + sep.y,
         );
         break;
       }
@@ -689,7 +733,7 @@ export class Enemy extends Hostile {
       this.aiState = 'approach';
       return;
     }
-    if (dist < idealMin) {
+    if (dist < idealMin && this.ctx.now < this.stateUntil + 450) {
       const sep = this.separation(dt);
       this.moveStep(-toward.x * speed * (dt / 1000) + sep.x, -toward.y * speed * (dt / 1000) + sep.y);
       return;
@@ -700,10 +744,16 @@ export class Enemy extends Hostile {
     }
   }
   protected beginTelegraph(): void {
+    if (!this.ctx.encounter.reserve(this.ctx.now, this.def.attackWindup)) return;
     this.aiState = 'telegraph';
     this.stateUntil = this.ctx.now + this.def.attackWindup;
     this.telegraphTarget = { x: this.ctx.player.x, y: this.ctx.player.y };
-    this.sprite.play(`${this.def.sprite}_atk1`);
+    if (this.def.behavior === 'lunge') {
+      const px = this.telegraphTarget.x + this.ctx.player.moveX * 26,
+        py = this.telegraphTarget.y + this.ctx.player.moveY * 26;
+      if (gridLineOfSight(this.ctx, this.x, this.y, px, py)) this.telegraphTarget = { x: px, y: py };
+    }
+    this.sprite.play({ key: this.def.sprite + '_atk1', duration: this.def.attackWindup });
     if (this.def.behavior === 'summoner') {
       /* the cast circle lands between the chanter and the player, on
          walkable ground - that is where minions will appear */
@@ -749,7 +799,7 @@ export class Enemy extends Hostile {
     const player = this.ctx.player;
     this.aiState = 'attack';
     this.stateUntil = this.ctx.now + (this.def.behavior === 'lunge' ? 340 : this.def.behavior === 'guard' ? 460 : 260);
-    this.sprite.play(`${this.def.sprite}_atk2`);
+    this.sprite.play({ key: this.def.sprite + '_atk2', duration: 260 });
     this.sprite.chain(`${this.def.sprite}_idle`);
     if (this.elite) this.sprite.setTint(this.elite.tint);
 
@@ -757,15 +807,20 @@ export class Enemy extends Hostile {
       case 'melee':
       case 'heavy': {
         const reach = this.def.attackRange + (this.def.behavior === 'heavy' ? 26 : 14);
-        if (dist <= reach + player.radius) {
+        if (dist <= reach + player.radius && player.lineOfSightFrom(this.x, this.y)) {
           player.takeDamage(this.damage, this.x, this.y);
         }
         const fxScale = this.def.behavior === 'heavy' ? 1.5 : 1;
-        this.ctx.fx.spawn(this.def.behavior === 'heavy' ? 'shockwave' : 'greatsword', this.x + toward.x * 26, this.y - 8 + toward.y * 26, {
-          angle: Phaser.Math.RadToDeg(Math.atan2(toward.y, toward.x)),
-          scale: fxScale,
-          depth: this.y + 2,
-        });
+        this.ctx.fx.spawn(
+          this.def.behavior === 'heavy' ? 'shockwave' : 'greatsword',
+          this.x + toward.x * 26,
+          this.y - 8 + toward.y * 26,
+          {
+            angle: Phaser.Math.RadToDeg(Math.atan2(toward.y, toward.x)),
+            scale: fxScale,
+            depth: this.y + 2,
+          },
+        );
         if (this.def.behavior === 'heavy') this.ctx.fx.shake(0.006, 200);
         this.ctx.play('swing');
         break;
@@ -794,7 +849,15 @@ export class Enemy extends Hostile {
         if (minions < CHANTER.roomSummonCap) {
           const want = Math.min(CHANTER.perCast, CHANTER.roomSummonCap - minions);
           let placed = 0;
-          for (const offset of [[0, 0], [26, 0], [-26, 0], [0, 26], [0, -26], [26, 26], [-26, -26]] as const) {
+          for (const offset of [
+            [0, 0],
+            [26, 0],
+            [-26, 0],
+            [0, 26],
+            [0, -26],
+            [26, 26],
+            [-26, -26],
+          ] as const) {
             if (placed >= want) break;
             const sx = this.castSpot.x + offset[0];
             const sy = this.castSpot.y + offset[1];
@@ -835,7 +898,7 @@ export class Enemy extends Hostile {
         break;
       }
       case 'ranged': {
-        const ang = Math.atan2(player.y - 10 - this.y, player.x - this.x);
+        const ang = Math.atan2(this.telegraphTarget.y - this.y, this.telegraphTarget.x - this.x);
         this.ctx.spawnProjectile({
           x: this.x + Math.cos(ang) * 16,
           y: this.y - 10 + Math.sin(ang) * 16,
@@ -859,7 +922,15 @@ export class Enemy extends Hostile {
     const self = this as Enemy & { lungeVX?: number; lungeVY?: number };
     if (this.def.behavior === 'lunge') {
       const step = (330 * _dt) / 1000;
-      const moved = moveGrid(this.ctx, this.x, this.y, ((self.lungeVX ?? 0) / 330) * step, ((self.lungeVY ?? 0) / 330) * step, HALF_W, HALF_H);
+      const moved = moveGrid(
+        this.ctx,
+        this.x,
+        this.y,
+        ((self.lungeVX ?? 0) / 330) * step,
+        ((self.lungeVY ?? 0) / 330) * step,
+        HALF_W,
+        HALF_H,
+      );
       this.setPos(moved.x, moved.y);
       if (this.ctx.player.withinContact(this.x, this.y, this.radius + 6)) {
         this.ctx.player.takeDamage(this.damage, this.x, this.y);
@@ -870,7 +941,15 @@ export class Enemy extends Hostile {
       const step = (GUARD.bashSpeed * _dt) / 1000;
       const len = Math.hypot(this.bashVX, this.bashVY) || 1;
       const before = { x: this.x, y: this.y };
-      const moved = moveGrid(this.ctx, this.x, this.y, (this.bashVX / len) * step, (this.bashVY / len) * step, HALF_W, HALF_H);
+      const moved = moveGrid(
+        this.ctx,
+        this.x,
+        this.y,
+        (this.bashVX / len) * step,
+        (this.bashVY / len) * step,
+        HALF_W,
+        HALF_H,
+      );
       this.setPos(moved.x, moved.y);
       const advanced = Math.hypot(this.x - before.x, this.y - before.y);
       this.bashVX *= Math.pow(0.6, _dt / 100);
@@ -911,7 +990,7 @@ export class Enemy extends Hostile {
 /* Champions: the shard-bearers, one per stratum's encounter room      */
 /* ------------------------------------------------------------------ */
 
-type ChampionAction = 'slam' | 'charge' | 'warcry' | 'fan' | 'blink' | 'curse';
+type ChampionAction = 'vortex' | 'mirror' | 'slam' | 'charge' | 'warcry' | 'fan' | 'blink' | 'curse';
 
 /** Base kind per champion sprite: orc-grounded champions borrow the ghoul
     base, demon-grounded the adept base (anim keys + base stats only). */
@@ -983,8 +1062,7 @@ export class Champion extends Enemy {
     this.ctx.fx.shake(0.008, 420);
     this.ctx.fx.spawn('void_rift', this.x, this.y - 10, { scale: 1.2, duration: 1600 });
     this.actionQueue = [];
-    this.performing = false;
-    this.actionSeq++;
+    this.cancelPending();
     this.aiState = 'stunned';
     this.stateUntil = this.ctx.now + 700;
     this.ctx.refreshBossBar?.();
@@ -996,6 +1074,7 @@ export class Champion extends Enemy {
     this.dead = true;
     this.destroyBar();
     this.actionSeq++;
+    this.sprite.setAlpha(1);
     this.performing = false;
     this.ctx.fx.hitstop(160);
     this.ctx.fx.shake(0.01, 500);
@@ -1025,6 +1104,7 @@ export class Champion extends Enemy {
 
   protected cancelPending(): void {
     this.actionSeq++;
+    this.sprite.setAlpha(1);
     this.performing = false;
     this.chargeVX = 0;
     this.chargeVY = 0;
@@ -1049,10 +1129,18 @@ export class Champion extends Enemy {
     this.setFacing(dx < 0);
 
     if (this.performing) {
-      if (this.aiState === 'attack' && this.cdef.attacks.includes('charge')) {
+      if (this.aiState === 'attack' && (this.chargeVX || this.chargeVY)) {
         /* charge momentum while performing */
         const step = (380 * dt) / 1000;
-        const moved = moveGrid(this.ctx, this.x, this.y, (this.chargeVX / 380) * step, (this.chargeVY / 380) * step, HALF_W, HALF_H);
+        const moved = moveGrid(
+          this.ctx,
+          this.x,
+          this.y,
+          (this.chargeVX / 380) * step,
+          (this.chargeVY / 380) * step,
+          HALF_W,
+          HALF_H,
+        );
         const stuck = moved.x === this.x && moved.y === this.y;
         this.setPos(moved.x, moved.y);
         if (player.withinContact(this.x, this.y, this.radius + 8)) {
@@ -1062,6 +1150,7 @@ export class Champion extends Enemy {
         if (stuck) this.performUntil = Math.min(this.performUntil, now + 120);
       }
       if (now > this.performUntil) {
+        this.chargeVX = this.chargeVY = 0;
         this.performing = false;
         this.aiState = 'recover';
         this.stateUntil = now + (this.phase === 2 ? 620 : 900);
@@ -1075,7 +1164,11 @@ export class Champion extends Enemy {
 
     /* drift toward the player between attacks */
     const ideal = this.cdef.attacks.includes('charge') ? 140 : 190;
-    const speed = this.cdef.speed * this.ctx.run.pactMult('enemySpeedMult') * (this.phase === 2 ? 1.2 : 1) * (this.slowUntil > now ? this.slowFactor : 1);
+    const speed =
+      this.cdef.speed *
+      this.ctx.run.pactMult('enemySpeedMult') *
+      (this.phase === 2 ? 1.2 : 1) *
+      (this.slowUntil > now ? this.slowFactor : 1);
     if (dist > ideal + 30) {
       const sep = this.separation(dt);
       this.moveStep((dx / (dist || 1)) * speed * (dt / 1000) + sep.x, (dy / (dist || 1)) * speed * (dt / 1000) + sep.y);
@@ -1092,7 +1185,12 @@ export class Champion extends Enemy {
     const base = this.cdef.attacks.slice();
     if (this.phase === 2) base.push(base[0]);
     /* deterministic shuffle-ish rotation */
-    this.actionQueue = base.slice().sort(() => Math.random() - 0.5);
+    this.actionQueue =
+      this.cdef.id === 'vethris'
+        ? this.phase === 2
+          ? ['mirror', 'blink', 'vortex', 'mirror']
+          : ['vortex', 'blink', 'mirror']
+        : base;
     this.stateUntil = this.ctx.now + (this.phase === 2 ? 420 : 650);
   }
 
@@ -1108,8 +1206,55 @@ export class Champion extends Enemy {
     const seq = ++this.actionSeq;
     const live = (): boolean => seq === this.actionSeq && this.aiState !== 'dead' && this.activated;
     switch (action) {
+      case 'vortex':
+      case 'mirror': {
+        const x = player.x,
+          y = player.y;
+        const vortex = action === 'vortex';
+        this.performUntil = this.ctx.now + 1600;
+        this.sprite.play({ key: 'demon_atk2', duration: 740 });
+        if (vortex) {
+          this.ctx.fx.spawnGround('void_rift', x, y, { scale: 1.45, duration: 900 });
+          for (let i = 0; i < 6; i++)
+            this.ctx.time.delayedCall(90 * i, () => {
+              if (!live() || player.invulnerable || !player.withinContact(x, y, 118)) return;
+              const m = moveGrid(this.ctx, player.x, player.y, (x - player.x) * 0.1, (y - player.y) * 0.1, 11, 7);
+              player.setPos(m.x, m.y);
+            });
+        }
+        for (const side of vortex ? [0] : this.phase === 2 ? [0, -1, 1] : [-1, 1]) {
+          const tx = x + side * 68,
+            ty = y + side * 35;
+          if (!this.ctx.walkableAtPx(tx, ty)) continue;
+          const delay = 800 + side * 170,
+            r = vortex ? 53 : 39;
+          this.ctx.fx.warning(tx, ty, r, delay, live);
+          this.ctx.time.delayedCall(delay, () => {
+            if (!live()) return;
+            this.ctx.fx.spawn(vortex ? 'implosion' : 'shadow_spikes', tx, ty, { scale: 1.15 });
+            if (player.withinContact(tx, ty, r)) player.takeDamage(this.damage, tx, ty);
+          });
+        }
+        break;
+      }
       case 'slam': {
-        this.performUntil = this.ctx.now + windup + 500;
+        this.performUntil = this.ctx.now + windup + 630;
+        this.ctx.fx.warning(this.x, this.y, 86, windup, live);
+        if (this.phase === 2) {
+          const x = this.x,
+            y = this.y;
+          for (let i = 0; i < 6; i++) {
+            const tx = x + Math.cos((i * Math.PI) / 3) * 130,
+              ty = y + Math.sin((i * Math.PI) / 3) * 130;
+            if (!this.ctx.walkableAtPx(tx, ty)) continue;
+            this.ctx.fx.warning(tx, ty, 29, windup + 400, live);
+            this.ctx.time.delayedCall(windup + 400, () => {
+              if (!live()) return;
+              this.ctx.fx.spawn('shadow_spikes', tx, ty);
+              if (player.withinContact(tx, ty, 29)) player.takeDamage(this.damage, tx, ty);
+            });
+          }
+        }
         this.sprite.play(`${this.cdef.sprite}_atk1`);
         this.sprite.chain(`${this.cdef.sprite}_idle`);
         this.ctx.fx.spawnGround('bd_vortex', this.x, this.y, { scale: 1.2 });
@@ -1133,7 +1278,11 @@ export class Champion extends Enemy {
           if (!live()) return;
           this.chargeVX = Math.cos(ang) * 380;
           this.chargeVY = Math.sin(ang) * 380;
-          this.ctx.fx.spawn('bd_flame_dash', this.x, this.y - 6, { angle: Phaser.Math.RadToDeg(ang), scale: 1, depth: this.y + 1 });
+          this.ctx.fx.spawn('bd_flame_dash', this.x, this.y - 6, {
+            angle: Phaser.Math.RadToDeg(ang),
+            scale: 1,
+            depth: this.y + 1,
+          });
           this.ctx.play('dodge');
         });
         break;
@@ -1165,7 +1314,7 @@ export class Champion extends Enemy {
         this.ctx.fx.spawn('arcane_cast', this.x, this.y - 14, { scale: 0.75 });
         for (let i = 0; i < count; i++) {
           const ang = baseAng + spread * (i / (count - 1) - 0.5);
-          this.ctx.time.delayedCall(i * 85, () => {
+          this.ctx.time.delayedCall(280 + i * 85, () => {
             if (!live()) return;
             this.ctx.spawnProjectile({
               x: this.x + Math.cos(ang) * 22,
@@ -1201,6 +1350,7 @@ export class Champion extends Enemy {
         this.sprite.chain(`${this.cdef.sprite}_idle`);
         const tx = player.x;
         const ty = player.y;
+        this.ctx.fx.warning(tx, ty, 56, 620, live);
         this.ctx.fx.spawnGround('curse', tx, ty, { scale: 1 });
         this.ctx.play('phase');
         this.ctx.time.delayedCall(620, () => {
@@ -1290,8 +1440,7 @@ export class Boss extends Enemy {
     this.aiState = 'stunned';
     this.stateUntil = this.ctx.now + 900;
     this.actionQueue = [];
-    this.performing = false;
-    this.actionSeq++;
+    this.cancelPending();
     this.ctx.refreshBossBar?.();
   }
 
@@ -1308,8 +1457,7 @@ export class Boss extends Enemy {
     this.aiState = 'stunned';
     this.stateUntil = this.ctx.now + 1100;
     this.actionQueue = [];
-    this.performing = false;
-    this.actionSeq++;
+    this.cancelPending();
     this.ctx.refreshBossBar?.();
     /* ring of bolts on transformation */
     const count = BOSS.ringSpokes;
@@ -1338,6 +1486,7 @@ export class Boss extends Enemy {
     this.dead = true;
     this.destroyBar();
     this.actionSeq++;
+    this.sprite.setAlpha(1);
     this.performing = false;
     this.ctx.fx.hitstop(200);
     this.ctx.fx.shake(0.012, 600);
@@ -1371,6 +1520,7 @@ export class Boss extends Enemy {
 
   protected cancelPending(): void {
     this.actionSeq++;
+    this.sprite.setAlpha(1);
     this.performing = false;
   }
 
@@ -1418,7 +1568,9 @@ export class Boss extends Enemy {
   }
 
   protected currentSpeed(): number {
-    return this.def.speed * this.ctx.run.pactMult('enemySpeedMult') * (this.slowUntil > this.ctx.now ? this.slowFactor : 1);
+    return (
+      this.def.speed * this.ctx.run.pactMult('enemySpeedMult') * (this.slowUntil > this.ctx.now ? this.slowFactor : 1)
+    );
   }
 
   private buildQueue(): void {
@@ -1452,7 +1604,7 @@ export class Boss extends Enemy {
         this.ctx.fx.spawn('arcane_cast', this.x, this.y - 14, { scale: 0.85 });
         for (let i = 0; i < count; i++) {
           const ang = baseAng + spread * (i / (count - 1) - 0.5);
-          this.ctx.time.delayedCall(i * 90, () => {
+          this.ctx.time.delayedCall(260 + i * 90, () => {
             if (!live()) return;
             this.ctx.spawnProjectile({
               x: this.x + Math.cos(ang) * 24,
@@ -1479,6 +1631,7 @@ export class Boss extends Enemy {
         for (let r = 0; r < rings; r++) {
           const rx = r === 0 ? tx : player.x;
           const ry = r === 0 ? ty : player.y;
+          this.ctx.fx.warning(rx, ry, 58, 650 + r * 650, live);
           if (r > 0) this.ctx.fx.spawnGround('curse', rx, ry, { scale: 1.1 });
           /* >= 650 ms between rings: a dodge can always reach safe ground */
           this.ctx.time.delayedCall(650 + r * 650, () => {
@@ -1497,7 +1650,9 @@ export class Boss extends Enemy {
         this.sprite.play(`${this.defSprite}_atk2`);
         this.sprite.chain(`${this.defSprite}_idle`);
         /* room-local summon budget: never pack the arena beyond the cap */
-        const alive = this.ctx.enemies.filter((e) => e.alive && e.activated && !e.isBoss && e.roomId === this.roomId).length;
+        const alive = this.ctx.enemies.filter(
+          (e) => e.alive && e.activated && !e.isBoss && e.roomId === this.roomId,
+        ).length;
         const want = Math.min(BOSS.summonCount[this.phase - 1] ?? 3, ROOM_ENEMY_CAP - alive);
         for (let i = 0; i < want; i++) {
           this.ctx.time.delayedCall(250 + i * 220, () => {
@@ -1520,6 +1675,7 @@ export class Boss extends Enemy {
           const ty = player.y + Math.sin(a) * 95;
           this.ctx.time.delayedCall(400 + i * 430, () => {
             if (!live()) return;
+            this.ctx.fx.warning(tx, ty, 52, 620, live);
             this.ctx.fx.spawnGround('magic_circle', tx, ty, { scale: 1.15 });
             this.ctx.time.delayedCall(620, () => {
               if (!live()) return;
@@ -1576,10 +1732,13 @@ export class Boss extends Enemy {
         const gaps = BOSS.ringGaps;
         const gapOffset = Math.floor(Math.random() * spokes);
         for (let i = 0; i < spokes; i++) {
-          const inGap = Array.from({ length: gaps }, (_, g) => (gapOffset + Math.floor((g * spokes) / gaps)) % spokes).includes(i);
+          const inGap = Array.from(
+            { length: gaps },
+            (_, g) => (gapOffset + Math.floor((g * spokes) / gaps)) % spokes,
+          ).includes(i);
           if (inGap) continue;
           const ang = (i / spokes) * Math.PI * 2;
-          this.ctx.time.delayedCall(i * 75, () => {
+          this.ctx.time.delayedCall(280 + i * 75, () => {
             if (!live()) return;
             this.ctx.spawnProjectile({
               x: this.x + Math.cos(ang) * 26,

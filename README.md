@@ -38,46 +38,35 @@ bearer somewhere below. While the shards are held, the King's echo re-crowns
 itself a little more each night. You are a **Riftblade** - bound to the rift,
 sworn to carry the shards out before the coronation completes.
 
-Every run is a freshly generated descent through three strata of the sunken
-keep: barrow mounds, a drowned cloister and an obsidian crown spire. Rooms,
-corridors, shard-bearing champions, shrines, the Tollman who keeps his promises,
-and at the bottom, Vashtamor himself. Die and the keep rearranges itself for
-the next Riftblade. Earn soul shards either way.
+A full run crosses 22 chambers in three strata. Step into the first portal,
+clear the arena, and choose one of three new spells. Once the enemies fall,
+open **I**, select a spell from the book, and choose the slot to replace.
+Choose the next chamber by walking to a reward-marked portal and pressing
+**E**. Hold **Tab** to inspect the route ahead.
 
-<p align="center">
-  <img src="docs/assets/screenshots/gameplay1.png" alt="Exploring the Embergrave Barrows" width="820" />
-</p>
-<p align="center"><sub><b>Floor 1 - The Embergrave Barrows.</b> Grid-based collision, y-sorted sprites, procedural layout.</sub></p>
+![The first arena with sealed gates](docs/assets/screenshots/arena.png)
 
-<p align="center">
-  <img src="docs/assets/screenshots/combat1.png" alt="Melee combat with combo, hit sparks and damage numbers" width="820" />
-</p>
-<p align="center"><sub><b>Combat.</b> 3-hit melee combo, crits, dodge rolls with i-frames, status effects, knockback.</sub></p>
-
-<p align="center">
-  <img src="docs/assets/screenshots/champion1.png" alt="A Champion encounter with a boss health bar" width="820" />
-</p>
-<p align="center"><sub><b>Champion encounters.</b> Named minibosses guard the deeper floors with their own AI patterns.</sub></p>
+![Picking a spell after combat](docs/assets/screenshots/discovery.png)
 
 ## Features
 
 | System | What you get |
 |---|---|
-| **Procedural dungeon** | Seeded room-and-corridor generation, three authored strata (Embergrave Barrows, Drowned Cloister, Crownspire Sanctum), deterministic reruns of any seed |
-| **Combat** | 3-hit melee combo with arc hitboxes, crits, hit-stop, knockback, dodge rolls with invulnerability frames |
+| **Procedural dungeon** | Seeded routes, six combat layouts per stratum, hidden reliquaries, trials, traps, merchants and healing shrines |
+| **Combat** | 3-hit melee combo with arc hitboxes, crits, hit-stop, knockback, invulnerable dashes and dash strikes |
 | **Riftblades** | Three heroes - Serra the Ashen Warden, Kael the Nightblade, Brann the Gravebreaker - each with its own reach, tempo and crit profile |
-| **Spellbook** | Fireball, Frost Nova, Arcane Bolt (multi-bolt upgrades), Whirlwind - each with mana cost and cooldown |
+| **Spellbook** | Three equipped spells, eight discoveries and three ranks per spell. Fireball, Frost Nova, Arcane Bolt, Whirlwind, Void Rift, Shadow Spikes, Soul Drain and Ember Sigil |
 | **Boons** | Patron offerings from The Ashen Chorus, The Still Water and The Hungering Dark in three rarities, offered at boon shrines |
 | **Relics & loot** | 15+ relics, gold, souls, potions, chests, and weighted drop tables |
 | **Progression** | Level-ups with upgrade drafting, persistent meta shard rewards |
 | **Burdens of the Crown** | Six stackable difficulty burdens that raise the danger and the shard harvest |
 | **Enemies** | A ten-kind roster across six readable behaviors - rushers, lungers, ranged skirmishers, heavies, shielded guard counters and interruptible summoners |
-| **Bosses** | Three shard-bearer champions and Vashtamor, the Crownless King - a three-phase final fight with a dedicated fury phase |
-| **HUD & minimap** | Live minimap with room discovery, hold-to-enlarge, boss bars, cooldown wheels |
-| **Persistence** | Runs save to localStorage; continue where you fell (v1/v2 save compatibility preserved) |
+| **Bosses** | Three shard-bearer champions and Vashtamor, the Crownless King - with a third phase under The Third Coronation |
+| **HUD & route map** | Reward previews, current path, boss bars, charge meter and cooldowns |
+| **Persistence** | Local chamber-entry checkpoints. Older saves resume at the start of the saved floor with Whirlwind in the book |
 | **Audio** | Fully synthesized Web Audio soundtrack and SFX - zero audio assets, zero loading |
 | **Accessibility** | Reduced-FX mode, adjustable mix, keyboard remap-ready controls, ARIA-labelled UI |
-| **QA** | 33 deterministic gameplay/combat tests, CI on every push, F3 combat-timing debug overlay |
+| **QA** | 40 deterministic gameplay/combat tests, CI on every push, F3 combat-timing debug overlay |
 
 ## Quick Start
 
@@ -89,7 +78,7 @@ bun install
 bun run dev
 ```
 
-The game lives at `/` - the only route. It needs a modern browser with WebGL.
+The game lives at `/` - the only route. Use a desktop browser with a keyboard and mouse. The renderer selects Canvas when hardware WebGL is unavailable.
 
 ```bash
 # production build (standalone server bundle)
@@ -121,15 +110,13 @@ bun scripts/serve-pages.ts 4173   # http://localhost:4173/Riftbound/
 | **W A S D** | Move |
 | **Mouse** | Aim |
 | **Left click** | Melee attack (3-hit combo) |
-| **Right click** | Fireball |
-| **Space** | Dodge roll (i-frames) |
-| **1** | Frost Nova |
-| **2** | Arcane Bolt |
-| **3** | Whirlwind |
+| **Space** | Dash along movement or aim. Left click during the dash to strike |
+| **1 / 2 / 3** | Tap to cast an equipped spell. Hold for 650 ms and release for an empowered cast costing 6 extra mana |
+| **Right click** | Alternate cast or charge for slot 1 |
 | **Q / F** | Health / mana potion |
 | **E** | Interact - chests, shrines, portals, merchant |
-| **Tab** (hold) | Enlarge the minimap |
-| **I** | Inventory |
+| **Tab** (hold) | View the full route |
+| **I** | Inspect the inventory and spellbook. Change spells between fights |
 | **Esc** | Pause |
 
 ## Burdens of the Crown
@@ -152,7 +139,11 @@ src/game/              Phaser core - scenes, entities, dungeon, combat, audio
   combat.ts           Pure, deterministic combat core (shared with the tests)
   scenes/              BootScene (asset pipeline) + GameScene (the run)
   entities/            Player, enemies, champions, boss, pickups, props
-  dungeon/             Seeded generator + tile renderer
+  dungeon/             Seeded routes, arena templates and baked terrain
+  spells.ts            Spell definitions, ranks, offers and equipping
+  casting.ts           Charged casts, delayed effects and targeting
+  encounter.ts         Navigation and attack timing
+  rewards.ts           Drop weighting and chamber choices
 src/components/game/   React UI overlays - menu, HUD, modals, end screens
 src/lib/gameStore.ts   Zustand store bridging the game event bus to React
 src/lib/assetPath.ts   Deployment base-path mapping for public assets
@@ -164,7 +155,7 @@ docs/                  Design docs, QA reports, performance notes
 
 ## Architecture
 
-The game renders on a **Phaser 3** WebGL canvas while every menu and HUD element
+The game renders on a **Phaser 3** WebGL or Canvas surface while every menu and HUD element
 is a **React** overlay - the two sides never touch. A typed event bus carries
 game state into a Zustand store, and commands flow back the same way:
 

@@ -1,4 +1,5 @@
 /// <reference types="bun-types" />
+import { route } from '../src/game/dungeon/route';
 import { expect, test } from 'bun:test';
 import { BOONS, MAX_FLOOR, PACTS, RELICS, TILE, UPGRADES } from '../src/game/config';
 import { generateDungeon, walkableWithDoorsOpen, type Dungeon } from '../src/game/dungeon/generator';
@@ -14,7 +15,11 @@ test('diagonal rays follow the segment and respect corners and endpoints', () =>
     walkableAtPx: (x: number, y: number) => Math.floor(x / TILE) !== col || Math.floor(y / TILE) !== row,
   });
   expect(gridLineOfSight(grid(2, 0), 16, 16, 80, 80)).toBe(true);
-  for (const [x, y] of [[1, 1], [1, 0], [2, 2]]) {
+  for (const [x, y] of [
+    [1, 1],
+    [1, 0],
+    [2, 2],
+  ]) {
     expect(gridLineOfSight(grid(x, y), 16, 16, 80, 80)).toBe(false);
     expect(gridLineOfSight(grid(x, y), 80, 80, 16, 16)).toBe(false);
   }
@@ -40,68 +45,81 @@ function fillFrom(d: Dungeon, walkable: Uint8Array): Set<number> {
   return seen;
 }
 
-const INTERACTABLE_PROPS = ['portal', 'shrine', 'chest', 'merchant', 'boonshrine', 'totem', 'soulpile'];
+const INTERACTABLE_PROPS = ['portal', 'shrine', 'chest', 'merchant', 'boonshrine', 'soulpile'];
 
 /* ------------------------------------------------------------------ */
 /* dungeon topology: main objective, optional routes, secrets          */
 /* ------------------------------------------------------------------ */
 
+function* arenas(seed: number, floor: number, maxAttempts = 1) {
+  const rows = route(seed, floor);
+  for (const [stage, row] of rows.entries())
+    for (const [branch] of row.entries()) yield generateDungeon(seed, floor, { stage, branch, maxAttempts });
+}
 test('128 seeds per floor: objective reachable with doors closed, secrets open, approach tiles walkable', () => {
   for (let seed = 0; seed < 128; seed++) {
     for (let floor = 1; floor <= MAX_FLOOR; floor++) {
-      const d = generateDungeon(seed, floor);
-      /* doors closed: the main objective never depends on optional rooms */
-      const closed = fillFrom(d, d.walkable);
-      /* doors open: the secret branch becomes reachable (post-open exits) */
-      const open = fillFrom(d, walkableWithDoorsOpen(d));
+      for (const d of arenas(seed, floor)) {
+        /* doors closed: the main objective never depends on optional rooms */
+        const grid = d.walkable.slice();
+        d.solids?.forEach((i) => (grid[i] = 0));
+        const closed = fillFrom(d, grid);
+        /* doors open: the secret branch becomes reachable (post-open exits) */
+        const open = fillFrom(d, walkableWithDoorsOpen(d));
 
-      for (const r of d.rooms) {
-        const seen = r.type === 'secret' ? open : closed;
-        /* room centers */
-        expect(seen.has(r.cy * d.width + r.cx)).toBe(true);
-        /* enemies, interactables and their approach tiles */
-        for (const p of [...r.enemySpawns, ...r.trapPlates]) {
-          expect(seen.has(p.y * d.width + p.x)).toBe(true);
-        }
-        for (const prop of r.props) {
-          if (INTERACTABLE_PROPS.includes(prop.kind)) {
-            expect(seen.has(prop.y * d.width + prop.x)).toBe(true);
-            const neighbors = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
-            expect(neighbors.some(([dx, dy]) => seen.has((prop.y + dy) * d.width + (prop.x + dx)))).toBe(true);
+        for (const r of d.rooms) {
+          const seen = r.type === 'secret' ? open : closed;
+          /* room centers */
+          expect(seen.has(r.cy * d.width + r.cx)).toBe(true);
+          /* enemies, interactables and their approach tiles */
+          for (const p of [...r.enemySpawns, ...r.trapPlates]) {
+            expect(seen.has(p.y * d.width + p.x)).toBe(true);
           }
-        }
-        /* gate clearance: every gate tile reachable except along the secret
-           branch - door tiles are solid, the rest is merely cut off until
-           the cracked wall opens */
-        for (const g of r.gates) {
-          const involvesSecret = d.rooms[g.otherRoom]?.type === 'secret' || r.type === 'secret';
-          for (const t of g.tiles) {
-            if (involvesSecret) {
-              expect(closed.has(t.y * d.width + t.x)).toBe(false);
-              expect(open.has(t.y * d.width + t.x)).toBe(true);
-            } else {
-              expect(closed.has(t.y * d.width + t.x)).toBe(true);
+          for (const prop of r.props) {
+            if (INTERACTABLE_PROPS.includes(prop.kind)) {
+              expect(seen.has(prop.y * d.width + prop.x)).toBe(true);
+              const neighbors = [
+                [1, 0],
+                [-1, 0],
+                [0, 1],
+                [0, -1],
+              ] as const;
+              expect(neighbors.some(([dx, dy]) => seen.has((prop.y + dy) * d.width + (prop.x + dx)))).toBe(true);
             }
           }
+          /* gate clearance: every gate tile reachable except along the secret
+           branch - door tiles are solid, the rest is merely cut off until
+           the cracked wall opens */
+          for (const g of r.gates) {
+            const involvesSecret = d.rooms[g.otherRoom]?.type === 'secret' || r.type === 'secret';
+            for (const t of g.tiles) {
+              if (involvesSecret) {
+                expect(closed.has(t.y * d.width + t.x)).toBe(false);
+                expect(open.has(t.y * d.width + t.x)).toBe(true);
+              } else {
+                expect(closed.has(t.y * d.width + t.x)).toBe(true);
+              }
+            }
+          }
+          /* the cracked door itself is solid in the static grid */
+          for (const door of d.secretDoors) {
+            for (const t of door.tiles) expect(d.walkable[t.y * d.width + t.x]).toBe(0);
+          }
+          /* entire solid footprints: pillars are solid and stay inside rooms */
+          for (const ob of r.obstacles) {
+            expect(ob.x >= r.x && ob.x < r.x + r.w && ob.y >= r.y && ob.y < r.y + r.h).toBe(true);
+            if (ob.kind === 'pillar') expect(d.walkable[ob.y * d.width + ob.x]).toBe(0);
+          }
         }
-        /* the cracked door itself is solid in the static grid */
-        for (const door of d.secretDoors) {
-          for (const t of door.tiles) expect(d.walkable[t.y * d.width + t.x]).toBe(0);
+        /* corridors connect orthogonal slot neighbors */
+        for (const c of d.corridors) {
+          const a = d.rooms[c.roomA].slot;
+          const b = d.rooms[c.roomB].slot;
+          expect(Math.abs(a.col - b.col) + Math.abs(a.row - b.row)).toBe(1);
         }
-        /* entire solid footprints: pillars are solid and stay inside rooms */
-        for (const ob of r.obstacles) {
-          expect(ob.x >= r.x && ob.x < r.x + r.w && ob.y >= r.y && ob.y < r.y + r.h).toBe(true);
-          if (ob.kind === 'pillar') expect(d.walkable[ob.y * d.width + ob.x]).toBe(0);
-        }
+        /* determinism on the very first seed */
+        if (seed === 0) expect([...arenas(seed, floor)]).toContainEqual(d);
       }
-      /* corridors connect orthogonal slot neighbors */
-      for (const c of d.corridors) {
-        const a = d.rooms[c.roomA].slot;
-        const b = d.rooms[c.roomB].slot;
-        expect(Math.abs(a.col - b.col) + Math.abs(a.row - b.row)).toBe(1);
-      }
-      /* determinism on the very first seed */
-      if (seed === 0) expect(generateDungeon(seed, floor)).toEqual(d);
     }
   }
 });
@@ -110,13 +128,15 @@ test('the retry-limit fallback still produces a valid, fully connected layout', 
   /* maxAttempts: 0 skips straight to the deterministic fallback */
   for (const seed of [0, 1, 7, 42, 999, 123456]) {
     for (let floor = 1; floor <= MAX_FLOOR; floor++) {
-      const d = generateDungeon(seed, floor, { maxAttempts: 0 });
-      const seen = fillFrom(d, d.walkable);
-      for (const r of d.rooms) {
-        if (r.type === 'secret') continue;
-        expect(seen.has(r.cy * d.width + r.cx)).toBe(true);
+      const fallback = [...arenas(seed, floor, 0)];
+      expect(fallback.length).toBeGreaterThanOrEqual(7);
+      for (const d of fallback) {
+        const seen = fillFrom(d, d.walkable);
+        for (const r of d.rooms) {
+          if (r.type === 'secret') continue;
+          expect(seen.has(r.cy * d.width + r.cx)).toBe(true);
+        }
       }
-      expect(d.rooms.length).toBeGreaterThanOrEqual(5);
     }
   }
 });
@@ -128,25 +148,26 @@ test('optional routes actually generate: challenges, trap chambers and secret br
   let trapPlates = 0;
   for (let seed = 0; seed < 64; seed++) {
     for (let floor = 1; floor <= MAX_FLOOR; floor++) {
-      const d = generateDungeon(seed, floor);
-      for (const r of d.rooms) {
-        if (r.type === 'challenge') challenges++;
-        if (r.type === 'trap') {
-          traps++;
-          trapPlates += r.trapPlates.length;
+      for (const d of arenas(seed, floor)) {
+        for (const r of d.rooms) {
+          if (r.type === 'challenge') challenges++;
+          if (r.type === 'trap') {
+            traps++;
+            trapPlates += r.trapPlates.length;
+          }
+          if (r.type === 'secret') {
+            secrets++;
+            /* the door is hinted (reward clue) and hidden until opened */
+            expect(r.hinted).toBe(true);
+            expect(r.discovered).toBe(false);
+          }
         }
-        if (r.type === 'secret') {
-          secrets++;
-          /* the door is hinted (reward clue) and hidden until opened */
-          expect(r.hinted).toBe(true);
-          expect(r.discovered).toBe(false);
+        /* secret doors stay sealed in the static grid */
+        for (const door of d.secretDoors) {
+          expect(door.opened).toBe(false);
+          for (const t of door.tiles) expect(d.walkable[t.y * d.width + t.x]).toBe(0);
+          expect(d.rooms[door.secretRoom].type).toBe('secret');
         }
-      }
-      /* secret doors stay sealed in the static grid */
-      for (const door of d.secretDoors) {
-        expect(door.opened).toBe(false);
-        for (const t of door.tiles) expect(d.walkable[t.y * d.width + t.x]).toBe(0);
-        expect(d.rooms[door.secretRoom].type).toBe('secret');
       }
     }
   }
@@ -262,7 +283,10 @@ const V1_FIXTURE = JSON.stringify({
   gold: 140,
   kills: 22,
   timeMs: 511000,
-  upgrades: [['meleeDmg', 2], ['crit', 1]],
+  upgrades: [
+    ['meleeDmg', 2],
+    ['crit', 1],
+  ],
   relicIds: ['grave_bell'],
   potions: { health: 2, mana: 1 },
   hp: 61,
