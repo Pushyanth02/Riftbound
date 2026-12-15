@@ -4,6 +4,22 @@ All notable changes to RIFTBOUND are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to semantic versioning for its tagged releases.
 
+## [3.0.0] - Linked arenas
+
+- Choose rewards at branching portals across three strata. Each stratum
+  has six seeded combat layouts and a shard bearer.
+- Chain three melee strikes, attack during a dash, and charge any of
+  three equipped spells. Discover and rank spells over the course of one
+  run. The first fight guarantees a discovery.
+- Enemy groups share a navigation field and stagger their attack timing.
+  Drop weights respond to health and mana. Uncollected drops follow you
+  through the exit.
+- Bake terrain once per chamber, pool effects and use Canvas on software
+  renderers. Attack warnings stay visible with reduced effects.
+- Checkpoints now record the route, spell ranks and loadout at chamber
+  entry. V1 and V2 saves load at their saved floor's sanctuary. Death and
+  victory end the run as before.
+
 ## [2.0.0] - Crownfall: The Full Redesign
 
 The complete redesign of the game design, characters, enemies, bosses and

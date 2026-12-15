@@ -1,16 +1,45 @@
-import {EncounterState} from '../encounter';
-import {route,rewards} from '../dungeon/route';
-import {center,exits} from '../dungeon/generator';
-import {draft,rollDrop} from '../rewards';
-import {equip,learn,spellInfo,spellOffers,spellIds,type CastSlot,type SpellId} from '../spells';
+import { EncounterState } from '../encounter';
+import { route, rewards } from '../dungeon/route';
+import { center, exits } from '../dungeon/generator';
+import { draft, rollDrop } from '../rewards';
+import { equip, learn, spellInfo, spellOffers, spellIds, type CastSlot, type SpellId } from '../spells';
 /* GameScene: run lifecycle, floor construction, entity orchestration,
    input, HUD/minimap emission, room locks, boss + champion encounters,
    boon shrines, pacts, souls, optional routes (timed challenge, trap
    chamber, secret branch), chamber rewards, shop rerolls, persistence. */
 import * as Phaser from 'phaser';
 import { bus } from '../bus';
-import { BOSS, CHAMPIONS, FLOORS, MAX_FLOOR, OPTIONAL_ROOMS, PATRONS, PLAYER_BASE, RELICS, ROOM_ENEMY_CAP, SHOP, TILE, UPGRADES, type EnemyKind, type RelicDef } from '../config';
-import type { BoonChoice, BoonInfo, ChamberChoice, Command, HudState, PactId, PatronId, RelicInfo, RunStats, ShopWare, UiState, UpgradeChoice, WeaponId } from '../types';
+import {
+  BOSS,
+  CHAMPIONS,
+  FLOORS,
+  MAX_FLOOR,
+  OPTIONAL_ROOMS,
+  PATRONS,
+  PLAYER_BASE,
+  RELICS,
+  ROOM_ENEMY_CAP,
+  SHOP,
+  TILE,
+  UPGRADES,
+  type EnemyKind,
+  type RelicDef,
+} from '../config';
+import type {
+  BoonChoice,
+  BoonInfo,
+  ChamberChoice,
+  Command,
+  HudState,
+  PactId,
+  PatronId,
+  RelicInfo,
+  RunStats,
+  ShopWare,
+  UiState,
+  UpgradeChoice,
+  WeaponId,
+} from '../types';
 import { FxSystem } from '../fx';
 import { RunState, availableUpgrades, boonOffering, parseSave, splitBounty, type SaveData } from '../run';
 import { Rng, randomSeed } from '../rng';
@@ -20,7 +49,20 @@ import { buildDungeon, type BuiltDungeon } from '../dungeon/builder';
 import { gridLineOfSight } from '../sight';
 import { Player } from '../entities/player';
 import { Boss, Champion, Enemy, type TelegraphDebug } from '../entities/enemy';
-import { Barrier, BoonShrine, Chest, CrackedWall, Merchant, Pickup, Portal, Projectile, Shrine, TrapPlate, type Interactable, type PickupKind } from '../entities/objects';
+import {
+  Barrier,
+  BoonShrine,
+  Chest,
+  CrackedWall,
+  Merchant,
+  Pickup,
+  Portal,
+  Projectile,
+  Shrine,
+  TrapPlate,
+  type Interactable,
+  type PickupKind,
+} from '../entities/objects';
 import type { GameContext, ProjectileSpawn } from '../ctx';
 
 const SAVE_KEY = 'riftbound.save';
@@ -43,9 +85,9 @@ function relicPreview(def: RelicDef): string {
 
 export class GameScene extends Phaser.Scene implements GameContext {
   /* GameContext */
-  encounter=new EncounterState();
- private warnings!:Phaser.GameObjects.Graphics;
- fx!: FxSystem;
+  encounter = new EncounterState();
+  private warnings!: Phaser.GameObjects.Graphics;
+  fx!: FxSystem;
   run!: RunState;
   dungeon!: Dungeon;
   player!: Player;
@@ -66,14 +108,14 @@ export class GameScene extends Phaser.Scene implements GameContext {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private currentRoomId = -1;
   private hudTimer = 0;
-  private pendingClear=-1;
- private clearAt=0;
- private exitsReady=false;
- private loot=new Rng(1);
- private routeRows:ReturnType<typeof route>=[];
- private upcoming:Dungeon[]=[];
- private occluders:Phaser.GameObjects.Image[]=[];
- private inventoryOpen=false;
+  private pendingClear = -1;
+  private clearAt = 0;
+  private exitsReady = false;
+  private loot = new Rng(1);
+  private routeRows: ReturnType<typeof route> = [];
+  private upcoming: Dungeon[] = [];
+  private occluders: Phaser.GameObjects.Image[] = [];
+  private inventoryOpen = false;
   private bossEmitTimer = 0;
   /* HUD payload caches: relics/boons are append-only during a run, so the
      mapped arrays keep a stable identity between 100 ms ticks and React
@@ -111,20 +153,27 @@ export class GameScene extends Phaser.Scene implements GameContext {
 
   create(): void {
     this.fx = new FxSystem(this);
- this.warnings=this.add.graphics().setDepth(6500);
+    this.warnings = this.add.graphics().setDepth(6500);
     this.cameras.main.setBackgroundColor('#0e0a14');
 
     /* input */
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,SPACE,ONE,TWO,THREE,Q,F,E,I,ESC') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys('W,A,S,D,SPACE,ONE,TWO,THREE,Q,F,E,I,ESC') as Record<
+      string,
+      Phaser.Input.Keyboard.Key
+    >;
     this.input.keyboard!.addCapture(['TAB', 'SPACE', 'ONE', 'TWO', 'THREE']);
     this.input.mouse?.disableContextMenu();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if(this.state!=='running'||this.now<this.bossIntroUntil)return;
+      if (this.state !== 'running' || this.now < this.bossIntroUntil) return;
       if (p.leftButtonDown()) this.player.queueMelee();
       else if (p.rightButtonDown()) this.player.beginSpell(0);
- });
- this.input.on('pointerup',(p:Phaser.Input.Pointer)=>{if(this.state==='running'&&p.button===2)this.player.releaseSpell(0)});
- this.game.events.on(Phaser.Core.Events.BLUR,()=>this.player?.cancelCharge());
+    });
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      if (this.state === 'running' && p.button === 2) this.player.releaseSpell(0);
+    });
+    const cancel = () => this.player?.cancelCharge();
+    this.game.events.on(Phaser.Core.Events.BLUR, cancel);
+    this.input.on('pointerupoutside', cancel);
     this.setupKeyEdges();
 
     /* bus commands from the UI - unsubscribed on shutdown so destroyed
@@ -134,6 +183,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
     const offCmd = bus.on('cmd', (cmd: Command) => this.handleCommand(cmd));
     bus.markReady();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(Phaser.Core.Events.BLUR, cancel);
       offCmd();
       bus.markUnready();
     });
@@ -170,7 +220,13 @@ export class GameScene extends Phaser.Scene implements GameContext {
     try {
       const raw = window.localStorage.getItem('riftbound.settings');
       if (raw) {
-        const s = JSON.parse(raw) as { master: number; music: number; sfx: number; screenShake: boolean; reducedFx: boolean };
+        const s = JSON.parse(raw) as {
+          master: number;
+          music: number;
+          sfx: number;
+          screenShake: boolean;
+          reducedFx: boolean;
+        };
         (this.game as Phaser.Game & { riftShake?: boolean }).riftShake = s.screenShake;
         this.reducedFx = s.reducedFx;
         (this.game as Phaser.Game & { riftReducedFx?: boolean }).riftReducedFx = s.reducedFx;
@@ -218,11 +274,12 @@ export class GameScene extends Phaser.Scene implements GameContext {
         this.emitUiState('menu');
         break;
       case 'equip':
- if(this.inventoryOpen&&this.state==='paused'&&this.isSafe()&&equip(this.run,cmd.id,cmd.index)){
- this.emitHud();this.play('chest');
- }
- break;
- case 'cast':
+        if (this.inventoryOpen && this.state === 'paused' && this.isSafe() && equip(this.run, cmd.id, cmd.index)) {
+          this.emitHud();
+          this.play('chest');
+        }
+        break;
+      case 'cast':
         this.handleCast(cmd.slot);
         break;
       case 'potion':
@@ -235,8 +292,11 @@ export class GameScene extends Phaser.Scene implements GameContext {
         gameAudio.setVolumes(cmd.settings.master, cmd.settings.music, cmd.settings.sfx);
         break;
       case 'inventory':
-        if(cmd.open&&this.state==='running'){this.inventoryOpen=true;this.emitHud();this.pauseGame('inventory');}
-        else if(!cmd.open&&this.inventoryOpen)this.resumeGame();
+        if (cmd.open && this.state === 'running') {
+          this.inventoryOpen = true;
+          this.emitHud();
+          this.pauseGame('inventory');
+        } else if (!cmd.open && this.inventoryOpen) this.resumeGame();
         break;
       case 'shop:buy':
         this.buyWare(cmd.index);
@@ -253,15 +313,18 @@ export class GameScene extends Phaser.Scene implements GameContext {
     }
   }
 
- private isSafe(){
- return this.exitsReady&&this.pendingClear<0&&!this.enemies.some(e=>e.alive)&&!this.player.dying;
- }
- private handleCast(slot:CastSlot){
- if(this.state!=='running'||this.now<this.bossIntroUntil)return;
- if(slot==='melee')this.player.queueMelee();
- else if(slot==='dodge')this.player.dodge();
- else {this.player.beginSpell(slot);this.player.releaseSpell(slot)}
- }
+  private isSafe() {
+    return this.exitsReady && this.pendingClear < 0 && !this.enemies.some((e) => e.alive) && !this.player.dying;
+  }
+  private handleCast(slot: CastSlot) {
+    if (this.state !== 'running' || this.now < this.bossIntroUntil) return;
+    if (slot === 'melee') this.player.queueMelee();
+    else if (slot === 'dodge') this.player.dodge();
+    else {
+      this.player.beginSpell(slot);
+      this.player.releaseSpell(slot);
+    }
+  }
   /** Run starters are guarded: a thrown error must kick the UI back to
       the menu instead of leaving it on the loading screen forever. */
   private safeRun(fn: () => void): void {
@@ -296,10 +359,14 @@ export class GameScene extends Phaser.Scene implements GameContext {
     kb.on('keydown-SPACE', () => {
       if (this.state === 'running' && this.now > this.bossIntroUntil) this.player.dodge();
     });
-    ['ONE','TWO','THREE'].forEach((key,i)=>{
- kb.on('keydown-'+key,(event:KeyboardEvent)=>{if(!event.repeat&&this.state==='running'&&this.now>=this.bossIntroUntil)this.player.beginSpell(i)});
- kb.on('keyup-'+key,()=>{if(this.state==='running')this.player.releaseSpell(i)});
- });
+    ['ONE', 'TWO', 'THREE'].forEach((key, i) => {
+      kb.on('keydown-' + key, (event: KeyboardEvent) => {
+        if (!event.repeat && this.state === 'running' && this.now >= this.bossIntroUntil) this.player.beginSpell(i);
+      });
+      kb.on('keyup-' + key, () => {
+        if (this.state === 'running') this.player.releaseSpell(i);
+      });
+    });
     kb.on('keydown-Q', () => {
       if (this.state === 'running') this.player.usePotion('health');
     });
@@ -322,7 +389,8 @@ export class GameScene extends Phaser.Scene implements GameContext {
     if (this.state === 'running') {
       this.player.cancelCharge();
       this.state = 'paused';
-      this.time.paused = true;this.anims.pauseAll();
+      this.time.paused = true;
+      this.anims.pauseAll();
       this.tweens.pauseAll();
     }
     this.emitUiState(uiState);
@@ -331,9 +399,10 @@ export class GameScene extends Phaser.Scene implements GameContext {
 
   private resumeGame(): void {
     if (this.state !== 'paused') return;
-    this.inventoryOpen=false;
+    this.inventoryOpen = false;
     this.state = 'running';
-    this.time.paused = false;this.anims.resumeAll();
+    this.time.paused = false;
+    this.anims.resumeAll();
     this.tweens.resumeAll();
     this.emitUiState('playing');
     gameAudio.setMusicMode(this.bossRef?.alive || this.championRef?.alive ? 'boss' : 'explore');
@@ -353,7 +422,10 @@ export class GameScene extends Phaser.Scene implements GameContext {
     this.startFloor(1);
     bus.emit('run:start', { seed, floor: 1 });
     if (pacts.length > 0) {
-      this.toast(`${pacts.length} oath${pacts.length > 1 ? 's' : ''} sworn — the dark takes notice`, '/assets/icons/relic_shield.png');
+      this.toast(
+        `${pacts.length} oath${pacts.length > 1 ? 's' : ''} sworn — the dark takes notice`,
+        '/assets/icons/relic_shield.png',
+      );
     }
   }
 
@@ -367,19 +439,25 @@ export class GameScene extends Phaser.Scene implements GameContext {
     this.startFloor(this.run.floor);
   }
 
-  private startFloor(floor: number,prepared?:Dungeon): void {
+  private startFloor(floor: number, prepared?: Dungeon): void {
     this.state = 'transition';
     this.teardownFloor();
     this.run.floor = floor;
-    this.routeRows=route(this.run.seed,floor);
- const stage=this.run.stage;
- this.dungeon=prepared??generateDungeon(this.run.seed,floor,{stage,branch:this.run.branch});
- this.loot=new Rng(this.dungeon.seed^991);this.encounter=new EncounterState();
- this.upcoming=(this.routeRows[stage+1]??[]).map((_,branch)=>generateDungeon(this.run.seed,floor,{stage:stage+1,branch}));
- this.pendingClear=-1;this.exitsReady=false;this.inventoryOpen=false;
- this.bossIntroUntil=0;
- this.promptText=null;bus.emit('prompt',null);
- this.nearestInteractable=null;
+    this.routeRows = route(this.run.seed, floor);
+    const stage = this.run.stage;
+    this.dungeon = prepared ?? generateDungeon(this.run.seed, floor, { stage, branch: this.run.branch });
+    this.loot = new Rng(this.dungeon.seed ^ 991);
+    this.encounter = new EncounterState();
+    this.upcoming = (this.routeRows[stage + 1] ?? []).map((_, branch) =>
+      generateDungeon(this.run.seed, floor, { stage: stage + 1, branch }),
+    );
+    this.pendingClear = -1;
+    this.exitsReady = false;
+    this.inventoryOpen = false;
+    this.bossIntroUntil = 0;
+    this.promptText = null;
+    bus.emit('prompt', null);
+    this.nearestInteractable = null;
     this.built = buildDungeon(this, this.dungeon);
 
     /* theme tint on the floor layer for deeper floors */
@@ -451,18 +529,18 @@ export class GameScene extends Phaser.Scene implements GameContext {
     const cam = this.cameras.main;
     this.applyZoom();
 
-    cam.centerOn(this.player.x,this.player.y-48);
+    cam.centerOn(this.player.x, this.player.y - 48);
     this.applyZoom();
-    cam.startFollow(this.player.sprite, false, 0.12, 0.12,0,48);
+    cam.startFollow(this.player.sprite, false, 0.12, 0.12, 0, 48);
     cam.setDeadzone(70, 50);
-    cam.fadeIn(stage===0?650:280, 0, 0, 0);
+    cam.fadeIn(stage === 0 ? 650 : 280, 0, 0, 0);
 
     this.state = 'running';
     gameAudio.setMusicMode('explore');
-    if(stage===0)bus.emit('floor', { floor, name: theme.name });
-    this.enterRoom(0,stage===0);
- if(this.dungeon.rooms[0].cleared)this.showExits();
- 
+    if (stage === 0) bus.emit('floor', { floor, name: theme.name });
+    this.enterRoom(0, stage === 0);
+    if (this.dungeon.rooms[0].cleared) this.showExits();
+
     this.emitHud();
     this.emitMinimap();
     this.persistSave();
@@ -470,12 +548,14 @@ export class GameScene extends Phaser.Scene implements GameContext {
   }
 
   private teardownFloor(): void {
-    this.time.removeAllEvents();this.warnings.clear();
- this.tweens.killAll();
- this.occluders=[];
- this.cameras.main.stopFollow();
- this.cameras.main.resetFX();
-    this.time.paused = false;this.anims.resumeAll();
+    this.time.removeAllEvents();
+    this.warnings.clear();
+    this.tweens.killAll();
+    this.occluders = [];
+    this.cameras.main.stopFollow();
+    this.cameras.main.resetFX();
+    this.time.paused = false;
+    this.anims.resumeAll();
     this.tweens.resumeAll();
     this.levelupOpen = false;
     this.boonOpen = false;
@@ -496,7 +576,6 @@ export class GameScene extends Phaser.Scene implements GameContext {
     this.hudBoons = [];
     this.fx.clearAll();
     for (const e of this.enemies) e.destroy();
-
 
     for (const i of this.interactables) i.destroy?.();
     for (const b of this.barriers) b.destroy();
@@ -555,7 +634,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
       case 'boonshrine':
         /* patron altar inside the secret branch (and champion sanctums) */
         this.interactables.push(new BoonShrine(this, x, y));
-        this.refreshMinimapIcon(roomId, this.dungeon.rooms[roomId].type === 'secret' ? 'boon' : 'boon');
+        this.refreshMinimapIcon(roomId, 'boon');
         break;
       case 'totem':
         /* trial totem: the timed challenge's staging anchor */
@@ -563,7 +642,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
           const totem = this.add.sprite(x, y, 'prop_altar');
           totem.setOrigin(0.5, 0.86);
           totem.setDepth(y);
-          totem.setScale(0.6);
+          totem.setScale(0.34);
           this.ambientSprites.push(totem);
           const flame = this.add.sprite(x, y - 26, 'fx_candle_flame', 0);
           flame.play('fx_candle_flame');
@@ -598,7 +677,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
         const altar = this.add.sprite(x, y, 'prop_altar');
         altar.setOrigin(0.5, 0.86);
         altar.setDepth(y);
-        altar.setScale(0.85);
+        altar.setScale(0.46).setAlpha(0.83);
         this.ambientSprites.push(altar);
         this.fx.spawn('magic_motes', x, y - 40, { scale: 0.8, duration: 100000, depth: y - 1 });
         void roomId;
@@ -627,7 +706,8 @@ export class GameScene extends Phaser.Scene implements GameContext {
         const a = this.add.image(x, y, 'prop_arch');
         a.setDepth(y);
         a.setOrigin(0.5, 0.9);
-        a.setScale(.75); this.occluders.push(a);
+        a.setScale(0.75);
+        this.occluders.push(a);
         this.ambientSprites.push(a);
         break;
       }
@@ -698,7 +778,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
     const ty = Math.floor(y / TILE);
     if (tx < 0 || ty < 0 || tx >= d.width || ty >= d.height) return false;
     const index = ty * d.width + tx;
-    return d.walkable[index]===1&&!d.solids?.has(index)&&!this.sealedTiles.has(index);
+    return d.walkable[index] === 1 && !d.solids?.has(index) && !this.sealedTiles.has(index);
   }
 
   spawnProjectile(spawn: ProjectileSpawn): void {
@@ -776,7 +856,10 @@ export class GameScene extends Phaser.Scene implements GameContext {
     }
   }
 
-  refreshMinimapIcon(roomId: number, icon: 'merchant' | 'champion' | 'boon' | 'shrine' | 'challenge' | 'trap' | 'secret' | 'chest' | null): void {
+  refreshMinimapIcon(
+    roomId: number,
+    icon: 'merchant' | 'champion' | 'boon' | 'shrine' | 'challenge' | 'trap' | 'secret' | 'chest' | null,
+  ): void {
     const room = this.dungeon?.rooms[roomId];
     if (!room) return;
     room.icon = icon;
@@ -818,7 +901,9 @@ export class GameScene extends Phaser.Scene implements GameContext {
 
   summonEcho(x: number, y: number): void {
     if (!this.walkableAtPx(x, y) || this.roomOfPoint(x, y) !== this.currentRoomId) return;
-    const alive = this.enemies.filter((e) => e.alive && e.roomId === this.currentRoomId && !e.isBoss && !e.isChampion).length;
+    const alive = this.enemies.filter(
+      (e) => e.alive && e.roomId === this.currentRoomId && !e.isBoss && !e.isChampion,
+    ).length;
     if (alive >= ROOM_ENEMY_CAP) return;
     const echo = new Enemy(this, BOSS.summonKind, x, y);
     echo.roomId = this.roomOfPoint(x, y);
@@ -850,8 +935,11 @@ export class GameScene extends Phaser.Scene implements GameContext {
   }
 
   onEnemyKilled(enemy: Enemy): void {
-    if(enemy.def.kind==='echo'&&!enemy.isChampion&&!enemy.isBoss){this.checkRoomCleared(enemy.roomId);return;}
- this.run.kills++;
+    if (enemy.def.kind === 'echo' && !enemy.isChampion && !enemy.isBoss) {
+      this.checkRoomCleared(enemy.roomId);
+      return;
+    }
+    this.run.kills++;
     const elite = enemy.elite;
     const champ = enemy.isChampion ? (enemy as Champion) : null;
     /* Devouring Dark: kills restore health */
@@ -861,16 +949,19 @@ export class GameScene extends Phaser.Scene implements GameContext {
       this.addXp(BOSS.xp);
       const gold = this.loot.int(BOSS.gold[0], BOSS.gold[1]);
       this.dropGold(enemy.x, enemy.y, gold, 8);
-      for (let i = 0; i < BOSS.souls; i++) this.spawnPickup('soul', enemy.x + this.loot.int(-40, 40), enemy.y + this.loot.int(-30, 30), 1);
-      bus.emit('boss',null);this.bossRef=null;
-       gameAudio.setMusicMode('explore');
+      for (let i = 0; i < BOSS.souls; i++)
+        this.spawnPickup('soul', enemy.x + this.loot.int(-40, 40), enemy.y + this.loot.int(-30, 30), 1);
+      bus.emit('boss', null);
+      this.bossRef = null;
+      gameAudio.setMusicMode('explore');
     } else if (champ) {
       /* champion bounty: xp, gold, souls, guaranteed relic */
       const cdef = champ.cdef;
       this.addXp(cdef.xp);
       const gold = this.loot.int(cdef.gold[0], cdef.gold[1]);
       this.dropGold(enemy.x, enemy.y, gold, 6);
-      for (let i = 0; i < cdef.souls; i++) this.spawnPickup('soul', enemy.x + this.loot.int(-36, 36), enemy.y + this.loot.int(-26, 26), 1);
+      for (let i = 0; i < cdef.souls; i++)
+        this.spawnPickup('soul', enemy.x + this.loot.int(-36, 36), enemy.y + this.loot.int(-26, 26), 1);
       this.spawnPickup('potion-h', enemy.x - 30, enemy.y + 20, 1);
       this.championRef = null;
       bus.emit('boss', null);
@@ -882,10 +973,16 @@ export class GameScene extends Phaser.Scene implements GameContext {
       const gold = this.loot.int(def.gold[0], def.gold[1]);
       const coins = Math.max(1, Math.round(gold / 3));
       this.dropGold(enemy.x, enemy.y, gold, coins);
-      if(elite)this.spawnPickup('soul',enemy.x,enemy.y,1);
- const drop=rollDrop(this.loot,this.run.floor,!!elite,this.player.hp/this.run.stats.maxHp,this.player.mana/this.run.stats.maxMana);
- if(drop)this.spawnPickup(drop,enemy.x,enemy.y,drop==='gem'?10:1);
- }
+      if (elite) this.spawnPickup('soul', enemy.x, enemy.y, 1);
+      const drop = rollDrop(
+        this.loot,
+        this.run.floor,
+        !!elite,
+        this.player.hp / this.run.stats.maxHp,
+        this.player.mana / this.run.stats.maxMana,
+      );
+      if (drop) this.spawnPickup(drop, enemy.x, enemy.y, drop === 'gem' ? 10 : 1);
+    }
     this.checkRoomCleared(enemy.roomId);
   }
 
@@ -909,13 +1006,40 @@ export class GameScene extends Phaser.Scene implements GameContext {
     const relicPool = RELICS.filter((r) => !this.run.relics.some((own) => own.id === r.id));
     const relic = relicPool.length > 0 ? relicPool[rng.int(0, relicPool.length - 1)] : null;
     this.shopWares = [
-      { id: 'ware-h', name: 'Health Potion', desc: 'Mends 40% of your health.', icon: '/assets/icons/health_potion.png', price: 25, kind: 'potion-h', sold: false, preview: `+${Math.round(this.run.stats.healPotionPct * 100)}% health now` },
-      { id: 'ware-m', name: 'Mana Potion', desc: 'Restores half your mana.', icon: '/assets/icons/mana_potion.png', price: 20, kind: 'potion-m', sold: false, preview: `+${Math.round(this.run.stats.manaPotionPct * 100)}% mana now` },
+      {
+        id: 'ware-h',
+        name: 'Health Potion',
+        desc: 'Mends 40% of your health.',
+        icon: '/assets/icons/health_potion.png',
+        price: 25,
+        kind: 'potion-h',
+        sold: false,
+        preview: `+${Math.round(this.run.stats.healPotionPct * 100)}% health now`,
+      },
+      {
+        id: 'ware-m',
+        name: 'Mana Potion',
+        desc: 'Restores half your mana.',
+        icon: '/assets/icons/mana_potion.png',
+        price: 20,
+        kind: 'potion-m',
+        sold: false,
+        preview: `+${Math.round(this.run.stats.manaPotionPct * 100)}% mana now`,
+      },
     ];
- const offer=spellOffers(this.run,rng)[0];
- if(offer)this.shopWares.push({...offer,kind:'spell',price:38,sold:false});
- if (relic) {
-      this.shopWares.push({ id: `ware-${relic.id}`, name: relic.name, desc: relic.desc, icon: relic.icon, price: 60, kind: 'relic', sold: false, preview: relicPreview(relic) });
+    const offer = spellOffers(this.run, rng)[0];
+    if (offer) this.shopWares.push({ ...offer, kind: 'spell', price: 38, sold: false });
+    if (relic) {
+      this.shopWares.push({
+        id: `ware-${relic.id}`,
+        name: relic.name,
+        desc: relic.desc,
+        icon: relic.icon,
+        price: 60,
+        kind: 'relic',
+        sold: false,
+        preview: relicPreview(relic),
+      });
     }
   }
 
@@ -950,8 +1074,10 @@ export class GameScene extends Phaser.Scene implements GameContext {
     ware.sold = true;
     if (ware.kind === 'potion-h') this.run.potions.health++;
     else if (ware.kind === 'potion-m') this.run.potions.mana++;
-    else if(ware.kind==='spell'){learn(this.run,ware.id.slice(6) as SpellId);this.toast(ware.name+' · I to equip',ware.icon)}
- else if (ware.kind === 'relic') {
+    else if (ware.kind === 'spell') {
+      learn(this.run, ware.id.slice(6) as SpellId);
+      this.toast(ware.name + ' · I to equip', ware.icon);
+    } else if (ware.kind === 'relic') {
       const def = RELICS.find((r) => r.id === ware.id.replace('ware-', ''));
       if (def) this.grantRelic(def);
     }
@@ -981,20 +1107,27 @@ export class GameScene extends Phaser.Scene implements GameContext {
     }
     if (!silent) {
       const champ = this.enemies.find((e) => e.isChampion && (e as Champion).roomId === roomId) as Champion | undefined;
-      const sub = room.type === 'boss' ? BOSS.title : champ ? champ.cdef.title :
-        room.type === 'challenge' ? 'The Hourglass Verdict' :
-        room.type === 'trap' ? 'Mind the floor' :
-        room.type === 'secret' ? 'What the walls kept' : undefined;
+      const sub =
+        room.type === 'boss'
+          ? BOSS.title
+          : champ
+            ? champ.cdef.title
+            : room.type === 'challenge'
+              ? 'The Hourglass Verdict'
+              : room.type === 'trap'
+                ? 'Mind the floor'
+                : room.type === 'secret'
+                  ? 'What the walls kept'
+                  : undefined;
       bus.emit('room', { name: room.name, sub });
     }
 
     const hasLivingEnemies = this.enemies.some((e) => e.roomId === roomId && e.alive);
-    const lockable = room.type === 'combat' || room.type === 'encounter' || room.type === 'boss' || room.type === 'challenge';
+    const lockable = room.gates.length > 0;
     if (hasLivingEnemies) {
       if (lockable) this.lockRoom(roomId);
       /* activation cascade: a wave wakes over ~1.7 s so a packed room still
-         leaves ground to dodge on the opening beat. Trap chambers run the
-         same cascade without sealing the gates - they stay leavable. */
+         leaves ground to dodge on the opening beat. The barrier opens after the last enemy falls. */
       const wave = this.enemies.filter((e) => e.roomId === roomId && e.alive && !e.isBoss && !e.isChampion);
       wave.forEach((e, i) => {
         this.time.delayedCall(120 + i * 340, () => {
@@ -1038,7 +1171,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
       if (room.icon === 'challenge') this.refreshMinimapIcon(roomId, null);
     }
     this.showExits();
- this.toast('The sand ran out - the trial pays nothing', '/assets/icons/skull.png');
+    this.toast('The sand ran out - the trial pays nothing', '/assets/icons/skull.png');
     this.emitHud();
   }
 
@@ -1095,25 +1228,29 @@ export class GameScene extends Phaser.Scene implements GameContext {
     if (hasLiving) return;
     room.cleared = true;
     this.unlockRoom(roomId);
-    if(roomId!==0)return;
- this.pendingClear=roomId;this.clearAt=this.now+480;
- if(room.type==='challenge')this.challengeEndsAt=Infinity;
- }
+    if (roomId !== 0) return;
+    this.pendingClear = roomId;
+    this.clearAt = this.now + 480;
+    if (room.type === 'challenge') this.challengeEndsAt = Infinity;
+  }
 
- private resolveClear(){
- const room=this.dungeon.rooms[0];
- this.pendingClear=-1;
- const node=this.routeRows[this.run.stage][this.run.branch];
- this.showExits();
- if(room.type==='challenge'){this.addXp(18);this.completeChallenge(0)}
- else if(room.type==='combat'||room.type==='encounter'){
- this.addXp(12);
- if(node.reward==='boon'||node.reward==='champion')this.spawnBoonShrine(room);
- if(node.reward==='gold')this.dropGold(this.player.x,this.player.y,24+this.run.floor*10,4);
- if(node.reward==='spell'||node.reward==='elite'||node.reward==='champion')this.openChamberChoice(room);
- }
- this.emitHud();
- }
+  private resolveClear() {
+    const room = this.dungeon.rooms[0];
+    this.pendingClear = -1;
+    const node = this.routeRows[this.run.stage][this.run.branch];
+    this.showExits();
+    if (room.type === 'challenge') {
+      this.addXp(18);
+      this.completeChallenge(0);
+    } else if (room.type === 'combat' || room.type === 'encounter') {
+      this.addXp(12);
+      if (node.reward === 'boon' || node.reward === 'champion') this.spawnBoonShrine(room);
+      if (node.reward === 'gold') this.dropGold(this.player.x, this.player.y, 24 + this.run.floor * 10, 4);
+      if (node.reward === 'spell' || node.reward === 'elite' || node.reward === 'champion')
+        this.openChamberChoice(room);
+    }
+    this.emitHud();
+  }
 
   /** Champion sanctums keep their patron altar at the room center. */
   private spawnBoonShrine(room: import('../dungeon/generator').Room): void {
@@ -1121,7 +1258,16 @@ export class GameScene extends Phaser.Scene implements GameContext {
     let sy = (room.cy + 0.5) * TILE;
     if (!this.walkableAtPx(sx, sy)) {
       outer: for (let r = 1; r <= 3; r++) {
-        for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r], [r, -r], [-r, r]]) {
+        for (const [dx, dy] of [
+          [r, 0],
+          [-r, 0],
+          [0, r],
+          [0, -r],
+          [r, r],
+          [-r, -r],
+          [r, -r],
+          [-r, r],
+        ]) {
           const tx = (room.cx + dx + 0.5) * TILE;
           const ty = (room.cy + dy + 0.5) * TILE;
           if (this.walkableAtPx(tx, ty)) {
@@ -1145,7 +1291,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
   /** Post-clear offering: immediate recovery, currency, or a build upgrade,
       each with its concrete payoff previewed before selection. */
   private openChamberChoice(room: import('../dungeon/generator').Room): void {
-    const choices=draft(this.run,this.loot,room.type==='encounter');
+    const choices = draft(this.run, this.loot, room.type === 'encounter');
     this.chamberOpen = true;
     this.pendingChamber = choices;
     this.pendingChamberRoom = room.id;
@@ -1163,11 +1309,11 @@ export class GameScene extends Phaser.Scene implements GameContext {
     this.pendingChamberRoom = -1;
     if (choices && index >= 0 && index < choices.length) {
       const choice = choices[index];
-      if(choice.kind==='spell'){
- learn(this.run,choice.id.slice(6) as SpellId);
- this.toast(choice.name+' · Press I to equip',choice.icon);
- }else if(choice.kind==='recovery'){
- this.player.heal(this.run.stats.maxHp*.25);
+      if (choice.kind === 'spell') {
+        learn(this.run, choice.id.slice(6) as SpellId);
+        this.toast(choice.name + ' · Press I to equip', choice.icon);
+      } else if (choice.kind === 'recovery') {
+        this.player.heal(this.run.stats.maxHp * 0.25);
       } else if (choice.id.startsWith('relic-')) {
         const def = RELICS.find((r) => r.id === choice.id.replace('relic-', ''));
         if (def) this.grantRelic(def);
@@ -1196,7 +1342,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
       cam.pan(this.player.x, this.player.y, 450, 'Sine.easeInOut');
     });
     this.time.delayedCall(2100, () => {
-      cam.startFollow(this.player.sprite, false, 0.12, 0.12,0,48);
+      cam.startFollow(this.player.sprite, false, 0.12, 0.12, 0, 48);
       cam.setDeadzone(70, 50);
       gameAudio.setMusicMode('boss');
     });
@@ -1218,7 +1364,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
       cam.pan(this.player.x, this.player.y, 400, 'Sine.easeInOut');
     });
     this.time.delayedCall(1800, () => {
-      cam.startFollow(this.player.sprite, false, 0.12, 0.12,0,48);
+      cam.startFollow(this.player.sprite, false, 0.12, 0.12, 0, 48);
       cam.setDeadzone(70, 50);
       gameAudio.setMusicMode('boss');
     });
@@ -1226,10 +1372,25 @@ export class GameScene extends Phaser.Scene implements GameContext {
 
   private emitBossState(): void {
     if (this.bossRef) {
-      bus.emit('boss', { name: BOSS.name, title: BOSS.title, hp: Math.max(0, this.bossRef.hp), maxHp: this.bossRef.maxHp, phase: this.bossRef.phase, phases: this.bossRef.phases });
+      bus.emit('boss', {
+        name: BOSS.name,
+        title: BOSS.title,
+        hp: Math.max(0, this.bossRef.hp),
+        maxHp: this.bossRef.maxHp,
+        phase: this.bossRef.phase,
+        phases: this.bossRef.phases,
+      });
     } else if (this.championRef) {
       const c = this.championRef;
-      bus.emit('boss', { name: c.cdef.name, title: c.cdef.title, hp: Math.max(0, c.hp), maxHp: c.maxHp, phase: c.phase, phases: 2, champion: true });
+      bus.emit('boss', {
+        name: c.cdef.name,
+        title: c.cdef.title,
+        hp: Math.max(0, c.hp),
+        maxHp: c.maxHp,
+        phase: c.phase,
+        phases: 2,
+        champion: true,
+      });
     }
   }
 
@@ -1252,7 +1413,8 @@ export class GameScene extends Phaser.Scene implements GameContext {
       shrine.consume();
       this.refreshMinimapIcon(this.roomOfPoint(shrine.x, shrine.y), null);
       const souls = 3 + this.run.floor;
-      for (let i = 0; i < souls; i++) this.spawnPickup('soul', shrine.x + this.loot.int(-30, 30), shrine.y + this.loot.int(-20, 20), 1);
+      for (let i = 0; i < souls; i++)
+        this.spawnPickup('soul', shrine.x + this.loot.int(-30, 30), shrine.y + this.loot.int(-20, 20), 1);
       this.toast('The patron pays tribute in souls', '/assets/icons/ghost.png');
       return;
     }
@@ -1407,25 +1569,27 @@ export class GameScene extends Phaser.Scene implements GameContext {
     for (const e of this.enemies) {
       if (e.dead) continue;
       if (!e.activated) continue;
-      if(intro)continue;
- e.update(dt);
- const t=e.debugTelegraph();
- if(t){
- const k=Phaser.Math.Clamp((this.now-t.startedAt)/(t.endsAt-t.startedAt),0,1);
- this.warnings.lineStyle(1.5,0xffaa80,.95);
- if(t.kind!=='strike'){
- this.warnings.lineBetween(t.x,t.y,t.tx,t.ty);
- this.warnings.lineStyle(5,0xee4444,.38);
- this.warnings.lineBetween(t.x,t.y,t.tx,t.ty);
- }
- const radius=t.kind==='strike'?t.radius:12;
- this.warnings.fillStyle(0xf32b48,.13+k*.14);
- this.warnings.fillCircle(t.tx,t.ty,radius);
- this.warnings.lineStyle(1.5,0xff906c,.9);
- this.warnings.strokeCircle(t.tx,t.ty,radius);
- this.warnings.lineStyle(2,0xffdfab,.92);this.warnings.beginPath();
- this.warnings.arc(t.tx,t.ty,radius,-Math.PI/2,-Math.PI/2+k*Math.PI*2);this.warnings.strokePath();
- }
+      if (intro) continue;
+      e.update(dt);
+      const t = e.debugTelegraph();
+      if (t) {
+        const k = Phaser.Math.Clamp((this.now - t.startedAt) / (t.endsAt - t.startedAt), 0, 1);
+        this.warnings.lineStyle(1.5, 0xffaa80, 0.95);
+        if (t.kind !== 'strike') {
+          this.warnings.lineBetween(t.x, t.y, t.tx, t.ty);
+          this.warnings.lineStyle(5, 0xee4444, 0.38);
+          this.warnings.lineBetween(t.x, t.y, t.tx, t.ty);
+        }
+        const radius = t.kind === 'strike' ? t.radius : 12;
+        this.warnings.fillStyle(0xf32b48, 0.13 + k * 0.14);
+        this.warnings.fillCircle(t.tx, t.ty, radius);
+        this.warnings.lineStyle(1.5, 0xff906c, 0.9);
+        this.warnings.strokeCircle(t.tx, t.ty, radius);
+        this.warnings.lineStyle(2, 0xffdfab, 0.92);
+        this.warnings.beginPath();
+        this.warnings.arc(t.tx, t.ty, radius, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2);
+        this.warnings.strokePath();
+      }
     }
     /* compact corpses in place (swap-free write index) instead of allocating
        a fresh filtered array every frame */
@@ -1504,12 +1668,20 @@ export class GameScene extends Phaser.Scene implements GameContext {
       return;
     }
 
-    if(this.state!=='running')return;
- if(this.pendingClear>=0&&this.now>=this.clearAt&&!this.levelupOpen){
- this.resolveClear();return;
- }
- /* level-up queue */
-    if (!intro && this.pendingClear<0 && this.run.pendingLevelUps > 0 && !this.levelupOpen && !this.boonOpen && !this.chamberOpen) {
+    if (this.state !== 'running') return;
+    if (this.pendingClear >= 0 && this.now >= this.clearAt && !this.levelupOpen) {
+      this.resolveClear();
+      return;
+    }
+    /* level-up queue */
+    if (
+      !intro &&
+      this.pendingClear < 0 &&
+      this.run.pendingLevelUps > 0 &&
+      !this.levelupOpen &&
+      !this.boonOpen &&
+      !this.chamberOpen
+    ) {
       this.openLevelUp();
     }
 
@@ -1519,15 +1691,22 @@ export class GameScene extends Phaser.Scene implements GameContext {
       this.hudTimer = 100;
       this.emitHud();
     }
-    for(const a of this.occluders)a.setAlpha(this.player.y<a.y&&this.player.y>a.y-a.displayHeight&&Math.abs(this.player.x-a.x)<a.displayWidth/2?.34:1);
+    for (const a of this.occluders)
+      a.setAlpha(
+        this.player.y < a.y &&
+          this.player.y > a.y - a.displayHeight &&
+          Math.abs(this.player.x - a.x) < a.displayWidth / 2
+          ? 0.34
+          : 1,
+      );
   }
 
- private nearestInteractable:Interactable|null=null;
+  private nearestInteractable: Interactable | null = null;
   private updatePrompt(): void {
     let best: Interactable | null = null;
     let bestD2 = PLAYER_BASE.interactRadius * PLAYER_BASE.interactRadius;
     for (const it of this.interactables) {
-      if(!it.active||(!this.exitsReady&&it instanceof CrackedWall)) continue;
+      if (!it.active || (!this.exitsReady && it instanceof CrackedWall)) continue;
       const dx = it.x - this.player.x;
       const dy = it.y - this.player.y;
       const d2 = dx * dx + dy * dy;
@@ -1549,48 +1728,69 @@ export class GameScene extends Phaser.Scene implements GameContext {
     if (best && best.active) best.interact();
   }
 
-  private showExits(){
- if(this.exitsReady)return;
- this.exitsReady=true;
- const next=this.routeRows[this.run.stage+1];
- const pads=exits(next?.length??1);
- pads.forEach((tile,i)=>{
- const choice=next?.[i];
- const [label,icon]=choice?rewards[choice.reward]:this.run.floor===MAX_FLOOR?['End the coronation','boss']:['Descend','portal'];
- const x=center(tile),y=center(6);
- const portal=new Portal(this,x,y,label);
- portal.interact=()=>this.advance(i);
- this.interactables.push(portal);
- const badge=this.add.image(x,y-37,'icon_'+icon).setDisplaySize(20,20).setDepth(4001);
- const text=this.add.text(x,y-61,label,{fontFamily:'Georgia',fontStyle:'bold',fontSize:'13px',color:'#ffe299',backgroundColor:'#1c1428',padding:{x:7,y:3}}).setOrigin(.5).setResolution(2).setDepth(4002);
- this.ambientSprites.push(badge,text);
- });
- }
+  private showExits() {
+    if (this.exitsReady) return;
+    this.exitsReady = true;
+    const next = this.routeRows[this.run.stage + 1];
+    const pads = exits(next?.length ?? 1);
+    pads.forEach((tile, i) => {
+      const choice = next?.[i];
+      const [label, icon] = choice
+        ? rewards[choice.reward]
+        : this.run.floor === MAX_FLOOR
+          ? ['End the coronation', 'boss']
+          : ['Descend', 'portal'];
+      const x = center(tile),
+        y = center(6);
+      const portal = new Portal(this, x, y, label);
+      portal.interact = () => this.advance(i);
+      this.interactables.push(portal);
+      const badge = this.add
+        .image(x, y - 37, 'icon_' + icon)
+        .setDisplaySize(20, 20)
+        .setDepth(4001);
+      const text = this.add
+        .text(x, y - 61, label, {
+          fontFamily: 'Georgia',
+          fontStyle: 'bold',
+          fontSize: '13px',
+          color: '#ffe299',
+          backgroundColor: '#1c1428',
+          padding: { x: 7, y: 3 },
+        })
+        .setOrigin(0.5)
+        .setDepth(4002);
+      this.ambientSprites.push(badge, text);
+    });
+  }
 
- private advance(branch:number){
- if(!this.exitsReady||this.state!=='running'||this.run.pendingLevelUps>0||this.player.dying)return;
- for(const p of this.pickups)p.bank();
- this.state='transition';
- if(!this.upcoming.length&&this.run.floor===MAX_FLOOR){this.finishRun(true);return}
- this.play('doorOpen');
- this.cameras.main.fadeOut(260,0,0,0);
- this.time.delayedCall(290,()=>{
- this.run.hp=Math.max(1,this.player.hp);
- this.run.mana=this.player.mana;
- if(this.upcoming.length){
- this.run.path.push(branch);
- this.startFloor(this.run.floor,this.upcoming[branch]);
- }else{
- this.run.path=[0];
- this.startFloor(this.run.floor+1);
- }
- });
- }
+  private advance(branch: number) {
+    if (!this.exitsReady || this.state !== 'running' || this.run.pendingLevelUps > 0 || this.player.dying) return;
+    for (const p of this.pickups) p.bank();
+    this.state = 'transition';
+    if (!this.upcoming.length && this.run.floor === MAX_FLOOR) {
+      this.finishRun(true);
+      return;
+    }
+    this.play('doorOpen');
+    this.cameras.main.fadeOut(260, 0, 0, 0);
+    this.time.delayedCall(290, () => {
+      this.run.hp = Math.max(1, this.player.hp);
+      this.run.mana = this.player.mana;
+      if (this.upcoming.length) {
+        this.run.path.push(branch);
+        this.startFloor(this.run.floor, this.upcoming[branch]);
+      } else {
+        this.run.path = [0];
+        this.startFloor(this.run.floor + 1);
+      }
+    });
+  }
 
   private finishRun(victory: boolean): void {
     this.state = 'over';
     const stats: RunStats = {
-      spells:this.run.slots.map(id=>spellInfo(this.run,id)),
+      spells: this.run.slots.map((id) => spellInfo(this.run, id)),
       seed: this.run.seed,
       floor: this.run.floor,
       level: this.run.level,
@@ -1599,7 +1799,14 @@ export class GameScene extends Phaser.Scene implements GameContext {
       timeMs: this.run.timeMs,
       victory,
       relics: this.run.relics.map((r) => ({ id: r.id, name: r.name, desc: r.desc, icon: r.icon })),
-      boons: this.run.boons.map((b) => ({ id: b.id, name: b.name, desc: b.desc, icon: b.icon, patron: b.patron, rarity: b.rarity })),
+      boons: this.run.boons.map((b) => ({
+        id: b.id,
+        name: b.name,
+        desc: b.desc,
+        icon: b.icon,
+        patron: b.patron,
+        rarity: b.rarity,
+      })),
       upgrades: Array.from(this.run.upgrades.entries()).map(([id, stacks]) => ({
         id,
         name: UPGRADES.find((u) => u.id === id)?.name ?? id,
@@ -1642,7 +1849,14 @@ export class GameScene extends Phaser.Scene implements GameContext {
     const choices: UpgradeChoice[] = rng
       .shuffle(pool)
       .slice(0, Math.min(3, pool.length))
-      .map((u) => ({ id: u.id, name: u.name, desc: u.desc, icon: u.icon, stacks: this.run.stacks(u.id), maxStacks: u.maxStacks }));
+      .map((u) => ({
+        id: u.id,
+        name: u.name,
+        desc: u.desc,
+        icon: u.icon,
+        stacks: this.run.stacks(u.id),
+        maxStacks: u.maxStacks,
+      }));
     this.pendingChoices = choices;
     this.play('levelup');
     this.fx.spawn('level_up', this.player.x, this.player.y - 10, { scale: 1.1 });
@@ -1688,13 +1902,36 @@ export class GameScene extends Phaser.Scene implements GameContext {
       this.hudRelics = this.run.relics.map((r) => ({ id: r.id, name: r.name, desc: r.desc, icon: r.icon }));
     }
     if (this.hudBoons.length !== this.run.boons.length) {
-      this.hudBoons = this.run.boons.map((b) => ({ id: b.id, name: b.name, desc: b.desc, icon: b.icon, patron: b.patron, rarity: b.rarity }));
+      this.hudBoons = this.run.boons.map((b) => ({
+        id: b.id,
+        name: b.name,
+        desc: b.desc,
+        icon: b.icon,
+        patron: b.patron,
+        rarity: b.rarity,
+      }));
     }
-    const enemiesLeft=this.enemies.filter(e=>e.alive).length;
- const challengeLeft=this.challengeRoomId>=0&&Number.isFinite(this.challengeEndsAt)?Math.max(0,this.challengeEndsAt-this.now):null;
- const hud:HudState={
- charge:this.player.progress,charging:this.player.charging,slots:[...this.run.slots],book:spellIds.filter(id=>this.run.ranks[id]).map(id=>spellInfo(this.run,id)),safe:this.isSafe(),
- objective:challengeLeft!==null?'Trial · '+Math.ceil(challengeLeft/1000)+'s':enemiesLeft&&!this.exitsReady?'Clear the arena · '+enemiesLeft+' remain':this.run.stage===0?'Move with WASD · Approach the gate and press E':this.upcoming.length>1?'Choose your next reward · E':'Approach the north gate · E',
+    const enemiesLeft = this.enemies.filter((e) => e.alive).length;
+    const challengeLeft =
+      this.challengeRoomId >= 0 && Number.isFinite(this.challengeEndsAt)
+        ? Math.max(0, this.challengeEndsAt - this.now)
+        : null;
+    const hud: HudState = {
+      charge: this.player.progress,
+      charging: this.player.charging,
+      slots: [...this.run.slots],
+      book: spellIds.filter((id) => this.run.ranks[id]).map((id) => spellInfo(this.run, id)),
+      safe: this.isSafe(),
+      objective:
+        challengeLeft !== null
+          ? 'Trial · ' + Math.ceil(challengeLeft / 1000) + 's'
+          : enemiesLeft && !this.exitsReady
+            ? 'Clear the arena · ' + enemiesLeft + ' remain'
+            : this.run.stage === 0
+              ? 'Move with WASD · Approach the gate and press E'
+              : this.upcoming.length > 1
+                ? 'Choose your next reward · E'
+                : 'Approach the north gate · E',
       hp: this.player.hp,
       maxHp: this.run.stats.maxHp,
       mana: this.player.mana,
@@ -1717,9 +1954,9 @@ export class GameScene extends Phaser.Scene implements GameContext {
     bus.emit('hud', hud);
   }
 
- private emitMinimap(){
- if(this.run)bus.emit('minimap',{rows:this.routeRows,path:[...this.run.path]});
- }
+  private emitMinimap() {
+    if (this.run) bus.emit('minimap', { rows: this.routeRows, path: [...this.run.path] });
+  }
   private persistSave(): void {
     if (!this.run) return;
     this.run.hp = Math.max(1, this.player?.hp ?? this.run.hp);
@@ -1749,7 +1986,10 @@ export class GameScene extends Phaser.Scene implements GameContext {
   private refreshSaveInfo(): void {
     const data = this.readSave();
     if (data) {
-      bus.emit('save:exists', { exists: true, info: { seed: data.seed, floor: data.floor, level: data.level, gold: data.gold, timeMs: data.timeMs } });
+      bus.emit('save:exists', {
+        exists: true,
+        info: { seed: data.seed, floor: data.floor, level: data.level, gold: data.gold, timeMs: data.timeMs },
+      });
     } else {
       bus.emit('save:exists', { exists: false });
     }
@@ -1763,14 +2003,16 @@ export class GameScene extends Phaser.Scene implements GameContext {
     const w = this.scale.width;
     const h = this.scale.height;
     /* snapped to quarter steps to avoid subpixel tile seams */
-    const zoom = Phaser.Math.Clamp(Math.round(Math.min(w/760,h/580)*4)/4,1,3);
-    const cam=this.cameras.main;
- cam.setZoom(zoom);
- if(this.dungeon){
- const width=this.dungeon.width*TILE,height=this.dungeon.height*TILE;
- const padX=Math.max(0,(w/zoom-width)/2),padY=Math.max(0,(h/zoom-height)/2);
- cam.setBounds(-padX,-padY,width+padX*2,height+padY*2);
- }
+    const zoom = Phaser.Math.Clamp(Math.round(Math.min(w / 760, h / 580) * 4) / 4, 1, 3);
+    const cam = this.cameras.main;
+    cam.setZoom(zoom);
+    if (this.dungeon) {
+      const width = this.dungeon.width * TILE,
+        height = this.dungeon.height * TILE;
+      const padX = Math.max(0, (w / zoom - width) / 2),
+        padY = Math.max(0, (h / zoom - height) / 2);
+      cam.setBounds(-padX, -padY, width + padX * 2, height + padY * 2);
+    }
   }
 
   private handleResize(): void {

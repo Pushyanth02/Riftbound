@@ -1,19 +1,19 @@
-import type { Metadata, Viewport } from "next";
-import "./globals.css";
+import type { Metadata, Viewport } from 'next';
+import './globals.css';
 
 export const metadata: Metadata = {
-  title: "Riftbound: Crownfall",
-  icons:{icon:(process.env.NEXT_PUBLIC_BASE_PATH??"")+"/logo.svg"},
+  title: 'Riftbound: Crownfall',
+  icons: { icon: (process.env.NEXT_PUBLIC_BASE_PATH ?? '') + '/logo.svg' },
   description:
-    "A dark fantasy pixel-art action roguelike. The rift swallowed the keep of a dead king - claim the three Ashen Shards from their bearers and end the coronation of the Crownless King.",
-  applicationName: "Riftbound",
-  keywords: ["roguelike", "pixel art", "action RPG", "dark fantasy", "Phaser"],
+    'A dark fantasy pixel-art action roguelike. The rift swallowed the keep of a dead king - claim the three Ashen Shards from their bearers and end the coronation of the Crownless King.',
+  applicationName: 'Riftbound',
+  keywords: ['roguelike', 'pixel art', 'action RPG', 'dark fantasy', 'Phaser'],
 };
 
 export const viewport: Viewport = {
-  colorScheme: "dark",
-  themeColor: "#0E0A14",
-  width: "device-width",
+  colorScheme: 'dark',
+  themeColor: '#0E0A14',
+  width: 'device-width',
   initialScale: 1,
 };
 

@@ -50,18 +50,23 @@ export class BootScene extends Phaser.Scene {
       if (settled || this.failed) return;
       settled = true;
       this.load.off('loaderror');
-      try{
- const source=this.cache.binary.get('altar-source');
- const crop=await createImageBitmap(new Blob([source],{type:'image/png'}),0,0,224,288);
- const altar=this.textures.createCanvas('prop_altar',224,288)!;
- altar.getContext().drawImage(crop,0,0);
- altar.refresh();crop.close();this.cache.binary.remove('altar-source');
- }catch{this.fail('Could not prepare the altar texture.');return}
- createAnimations(this);
+      try {
+        const source = this.cache.binary.get('altar-source');
+        const crop = await createImageBitmap(new Blob([source], { type: 'image/png' }), 0, 0, 224, 288);
+        const altar = this.textures.createCanvas('prop_altar', 224, 288)!;
+        altar.getContext().drawImage(crop, 0, 0);
+        altar.refresh();
+        crop.close();
+        this.cache.binary.remove('altar-source');
+      } catch {
+        this.fail('Could not prepare the altar texture.');
+        return;
+      }
+      createAnimations(this);
       /* soft ground-shadow texture shared by every entity */
       if (!this.textures.exists('entity_shadow')) {
         const g = this.make.graphics({ x: 0, y: 0 }, false);
-        g.fillStyle(0xffffff, 1);
+        g.fillStyle(0x100817, 1);
         g.fillEllipse(18, 8, 34, 14);
         g.generateTexture('entity_shadow', 36, 16);
         g.destroy();

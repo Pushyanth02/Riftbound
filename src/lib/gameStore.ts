@@ -265,7 +265,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
   cmdStart: (seed, pacts, weapon) => {
     /* a fresh run begins unsworn; the command carries the chosen oaths */
     set({ pactSelection: [] });
-    bus.command({ type: 'start', seed, pacts, weapon: weapon && WEAPONS[weapon].shards <= get().shards ? weapon : 'sword' });
+    bus.command({
+      type: 'start',
+      seed,
+      pacts,
+      weapon: weapon && WEAPONS[weapon].shards <= get().shards ? weapon : 'sword',
+    });
   },
   cmdContinue: () => bus.command({ type: 'continue' }),
   cmdRestart: () => bus.command({ type: 'restart' }),

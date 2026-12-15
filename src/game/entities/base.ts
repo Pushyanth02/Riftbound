@@ -3,7 +3,7 @@ import * as Phaser from 'phaser';
 
 export { gridLineOfSight } from '../sight';
 
-export {moveGrid,feetWalkable,type GridWorld} from '../collision';
+export { moveGrid, feetWalkable, type GridWorld } from '../collision';
 export type EntityState = 'idle' | 'active' | 'dead';
 
 export abstract class Entity {

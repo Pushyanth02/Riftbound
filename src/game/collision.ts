@@ -1,4 +1,4 @@
-import type {Dungeon} from './dungeon/generator';
+import type { Dungeon } from './dungeon/generator';
 export interface GridWorld {
   dungeon: Dungeon;
   walkableAtPx(x: number, y: number): boolean;
@@ -32,12 +32,14 @@ export function moveGrid(
 ): { x: number; y: number } {
   let nx = x;
   let ny = y;
-  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/6));
-  dx/=steps;dy/=steps;
-  for(let i=0;i<steps;i++){
-    if(dx&&feetWalkable(world,nx+dx,ny,halfW,halfH))nx+=dx;
-    if(dy&&feetWalkable(world,nx,ny+dy,halfW,halfH))ny+=dy;
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 6));
+  dx /= steps;
+  dy /= steps;
+  for (let i = 0; i < steps; i++) {
+    if (dx && feetWalkable(world, nx + dx, ny, halfW, halfH)) nx += dx;
+    if (dy && feetWalkable(world, nx, ny + dy, halfW, halfH)) ny += dy;
   }
-  moveGridScratch.x=nx;moveGridScratch.y=ny;
+  moveGridScratch.x = nx;
+  moveGridScratch.y = ny;
   return moveGridScratch;
 }

@@ -26,17 +26,54 @@ export const CHARACTER_KEYS = ['player', 'orc', 'demon', 'bloodmon', 'merchant']
 export type CharacterKey = (typeof CHARACTER_KEYS)[number];
 
 export const EFFECT_KEYS = [
-  'melee_combo', 'greatsword', 'spin_slash',
-  'fireball_flight', 'fireball_impact', 'fire_nova', 'fire_cast',
+  'melee_combo',
+  'greatsword',
+  'spin_slash',
+  'fireball_flight',
+  'fireball_impact',
+  'fire_nova',
+  'fire_cast',
   'frost_nova',
-  'magic_missile', 'arcane_cast', 'blink_dash', 'magic_circle', 'teleport_in', 'arcane_burst',
-  'hit_spark', 'crit_hit', 'blood_splat', 'death_poof', 'slime_splat', 'shockwave',
-  'shadow_bolt', 'void_rift', 'soul_drain', 'dark_mist', 'curse', 'shadow_spikes',
-  'holy_heal', 'frozen_chill',
-  'coin_pickup', 'gem_pickup', 'heart_pickup', 'mana_pickup', 'treasure_glint', 'chest_open', 'level_up',
-  'embers', 'fog_bank', 'magic_motes', 'wall_torch', 'portal_idle', 'candle_flame',
-  'big_explosion', 'implosion',
-  'bd_fire_bloom', 'bd_fire_sigil', 'bd_vortex', 'bd_fire_spiral', 'bd_flame_dash',
+  'magic_missile',
+  'arcane_cast',
+  'blink_dash',
+  'magic_circle',
+  'teleport_in',
+  'arcane_burst',
+  'hit_spark',
+  'crit_hit',
+  'blood_splat',
+  'death_poof',
+  'slime_splat',
+  'shockwave',
+  'shadow_bolt',
+  'void_rift',
+  'soul_drain',
+  'dark_mist',
+  'curse',
+  'shadow_spikes',
+  'holy_heal',
+  'frozen_chill',
+  'coin_pickup',
+  'gem_pickup',
+  'heart_pickup',
+  'mana_pickup',
+  'treasure_glint',
+  'chest_open',
+  'level_up',
+  'embers',
+  'fog_bank',
+  'magic_motes',
+  'wall_torch',
+  'portal_idle',
+  'candle_flame',
+  'big_explosion',
+  'implosion',
+  'bd_fire_bloom',
+  'bd_fire_sigil',
+  'bd_vortex',
+  'bd_fire_spiral',
+  'bd_flame_dash',
 ] as const;
 export type EffectKey = (typeof EFFECT_KEYS)[number];
 
@@ -99,7 +136,7 @@ export function loadTextures(scene: Phaser.Scene): void {
   scene.load.spritesheet('tiles_terrain', '/assets/tilesets/terrain.png', { frameWidth: 32, frameHeight: 32 });
   scene.load.spritesheet('tiles_walls', '/assets/tilesets/walls.png', { frameWidth: 32, frameHeight: 32 });
   // The altar strip exceeds an 8192px texture limit. Only its first pose is used.
- scene.load.binary('altar-source','/assets/props/altar.png');
+  scene.load.binary('altar-source', '/assets/props/altar.png');
   scene.load.spritesheet('prop_shrine', '/assets/props/shrine.png', { frameWidth: 160, frameHeight: 128 });
   scene.load.spritesheet('prop_chalice', '/assets/props/chalice.png', { frameWidth: 64, frameHeight: 64 });
   scene.load.image('prop_arch', '/assets/props/ruin_arch.png');
@@ -136,7 +173,9 @@ export function createAnimations(scene: Phaser.Scene): void {
       if (scene.anims.exists(animKey)) continue;
       scene.anims.create({
         key: animKey,
-        frames: scene.anims.generateFrameNumbers(`char_${key}_${anim}`, { frames: Array.from({ length: info.frames }, (_, i) => i) }),
+        frames: scene.anims.generateFrameNumbers(`char_${key}_${anim}`, {
+          frames: Array.from({ length: info.frames }, (_, i) => i),
+        }),
         frameRate: anim === 'death' || anim === 'hurt' ? 8 : 10,
         repeat: anim === 'idle' || anim === 'walk' ? -1 : 0,
       });
@@ -152,11 +191,12 @@ export function createAnimations(scene: Phaser.Scene): void {
     const frames = meta.durations.map((d, i) => ({
       key: textureKeyForEffect(key),
       frame: i,
-      duration: Math.max(0,Math.round(d)-16),
+      duration: Math.max(0, Math.round(d) - 16),
     }));
     scene.anims.create({
       key: animKey,
-      frames,frameRate:62.5,
+      frames,
+      frameRate: 62.5,
       repeat: meta.loop ? -1 : 0,
     });
     /* looping flight variants for projectile clips (flight-only subset) */
@@ -168,9 +208,10 @@ export function createAnimations(scene: Phaser.Scene): void {
           frames: meta.durations.slice(0, meta.flightFrames).map((d, i) => ({
             key: textureKeyForEffect(key),
             frame: i,
-            duration: Math.max(0,Math.round(d)-16),
+            duration: Math.max(0, Math.round(d) - 16),
           })),
-          frameRate:62.5, repeat: -1,
+          frameRate: 62.5,
+          repeat: -1,
         });
       }
     }

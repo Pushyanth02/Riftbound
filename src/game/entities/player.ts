@@ -1,5 +1,5 @@
-import {cast} from '../casting';
-import {spellInfo,type SpellId} from '../spells';
+import { cast } from '../casting';
+import { spellInfo, type SpellId } from '../spells';
 /* The player hero: movement, dodge, melee combo, spells, boons, damage, death. */
 import * as Phaser from 'phaser';
 import { MELEE, PLAYER_BASE, WEAPONS } from '../config';
@@ -47,13 +47,13 @@ export class Player extends Entity {
   private velocityY = 0;
 
   /* cooldowns (timestamps) */
-  private ready:Partial<Record<SpellId,number>>={};
- charging:SpellId|null=null;
- private dashStrike=false;
- private struck=new Set<Enemy>();
- private castUntil=0;
- private glowAt=0;
-   /* damage state */
+  private ready: Partial<Record<SpellId, number>> = {};
+  charging: SpellId | null = null;
+  private dashStrike = false;
+  private struck = new Set<Enemy>();
+  private castUntil = 0;
+  private glowAt = 0;
+  /* damage state */
   private invulnUntil = 0;
   private hurtUntil = 0;
   private deathAt = 0;
@@ -69,7 +69,7 @@ export class Player extends Entity {
     this.mana = ctx.run.stats.maxMana;
     this.setPos(x, y);
     this.attachShadow(26, 9, 0.3);
-    this.sprite.setOrigin(0.5,0.62).setScale(1.4);
+    this.sprite.setOrigin(0.5, 0.62).setScale(1.4);
     this.sprite.play('player_idle');
   }
 
@@ -85,16 +85,19 @@ export class Player extends Entity {
 
   queueMelee(): void {
     if (this.dying) return;
-    if(this.ctx.now<this.dodgeUntil){
- if(!this.dashStrike){
- this.dashStrike=true;
- this.ctx.play('whirl');
- this.ctx.fx.spawn('greatsword',this.x,this.y-8,{duration:220,angle:Math.atan2(this.dodgeVY,this.dodgeVX)*180/Math.PI});
- }
- return;
- }
- if(this.charge.active||this.ctx.now<this.castUntil)return;
- const ev = this.melee.queue(this.ctx.now, this.cadence(), this.ctx.run.stats.meleeCooldown, this.dodgeUntil);
+    if (this.ctx.now < this.dodgeUntil) {
+      if (!this.dashStrike) {
+        this.dashStrike = true;
+        this.ctx.play('whirl');
+        this.ctx.fx.spawn('greatsword', this.x, this.y - 8, {
+          duration: 220,
+          angle: (Math.atan2(this.dodgeVY, this.dodgeVX) * 180) / Math.PI,
+        });
+      }
+      return;
+    }
+    if (this.charge.active || this.ctx.now < this.castUntil) return;
+    const ev = this.melee.queue(this.ctx.now, this.cadence(), this.ctx.run.stats.meleeCooldown, this.dodgeUntil);
     if (ev) this.onSwingStart();
   }
 
@@ -105,46 +108,69 @@ export class Player extends Entity {
   /** Visual + movement payload fired the frame a swing begins. */
   private onSwingStart(): void {
     const combo = this.melee.comboIndex;
-    const cad=this.cadence();
- this.sprite.play({key:'player_atk'+combo,duration:cad.activeMs+cad.windupMs+cad.recoverMs});
+    const cad = this.cadence();
+    this.sprite.play({ key: 'player_atk' + combo, duration: cad.activeMs + cad.windupMs + cad.recoverMs });
     this.sprite.chain('player_idle');
     /* small weighty lunge toward the aim */
     const angle = this.aimAngle;
     const lunge = combo === 3 ? MELEE.lungeFinisherPx : MELEE.lungePx;
-    const moved = moveGrid(this.ctx, this.x, this.y, Math.cos(angle) * lunge, Math.sin(angle) * lunge, BODY_HALF_W, BODY_HALF_H);
+    const moved = moveGrid(
+      this.ctx,
+      this.x,
+      this.y,
+      Math.cos(angle) * lunge,
+      Math.sin(angle) * lunge,
+      BODY_HALF_W,
+      BODY_HALF_H,
+    );
     this.setPos(moved.x, moved.y);
     this.faceByAngle(angle);
   }
 
-  beginSpell(index:number){
- const {run,now}=this.ctx;
- const id=run.slots[index];
- if(!id||this.dying||this.charge.active||now<this.dodgeUntil||now<this.castUntil||now<(this.ready[id]??0)||this.mana<spellInfo(run,id).mana)return;
- this.melee.cancel();
- this.charging=id;
- this.charge.begin(now);
- }
- get progress(){return this.charge.progress(this.ctx.now)}
- cancelCharge(){this.charging=null;this.charge.cancel()}
- releaseSpell(index:number){
- const {run,now}=this.ctx;
- const id=this.charging;
- if(!id||id!==run.slots[index])return;
- const spell=spellInfo(run,id);
- const empowered=this.charge.fullyCharged(now)&&this.mana>=spell.mana+6;
- this.cancelCharge();
- if(this.dying||this.mana<spell.mana)return;
- this.mana-=spell.mana+(empowered?6:0);
- this.ready[id]=now+spell.cooldown;
- this.castUntil=now+145;
- this.sprite.play({key:'player_atk2',duration:170});
- cast(this.ctx,spell,empowered,this.onCrit.bind(this));
- }
+  beginSpell(index: number) {
+    const { run, now } = this.ctx;
+    const id = run.slots[index];
+    if (
+      !id ||
+      this.dying ||
+      this.charge.active ||
+      now < this.dodgeUntil ||
+      now < this.castUntil ||
+      now < (this.ready[id] ?? 0) ||
+      this.mana < spellInfo(run, id).mana
+    )
+      return;
+    this.melee.cancel();
+    this.charging = id;
+    this.charge.begin(now);
+  }
+  get progress() {
+    return this.charge.progress(this.ctx.now);
+  }
+  cancelCharge() {
+    this.charging = null;
+    this.charge.cancel();
+  }
+  releaseSpell(index: number) {
+    const { run, now } = this.ctx;
+    const id = this.charging;
+    if (!id || id !== run.slots[index]) return;
+    const spell = spellInfo(run, id);
+    const empowered = this.charge.fullyCharged(now) && this.mana >= spell.mana + PLAYER_BASE.boltChargeMana;
+    this.cancelCharge();
+    if (this.dying || this.mana < spell.mana) return;
+    this.mana -= spell.mana + (empowered ? PLAYER_BASE.boltChargeMana : 0);
+    this.ready[id] = now + spell.cooldown;
+    this.castUntil = now + 145;
+    this.sprite.play({ key: 'player_atk2', duration: 170 });
+    cast(this.ctx, spell, empowered, this.onCrit.bind(this));
+  }
 
   private onCrit(x: number, y: number, damage: number, target: Enemy): void {
     const stats = this.ctx.run.stats;
     if (stats.critBlastPct > 0) this.ctx.critBlast(x, y, damage * stats.critBlastPct);
-    if (stats.chainLightningPct > 0) this.ctx.chainLightning(target.x, target.y, damage * stats.chainLightningPct, target);
+    if (stats.chainLightningPct > 0)
+      this.ctx.chainLightning(target.x, target.y, damage * stats.chainLightningPct, target);
   }
 
   dodge(): void {
@@ -160,7 +186,8 @@ export class Player extends Entity {
     const len = Math.hypot(dx, dy) || 1;
     this.dodgeVX = (dx / len) * PLAYER_BASE.dodgeSpeed;
     this.dodgeVY = (dy / len) * PLAYER_BASE.dodgeSpeed;
-    this.dashStrike=false;this.struck.clear();
+    this.dashStrike = false;
+    this.struck.clear();
     this.dodgeUntil = this.ctx.now + PLAYER_BASE.dodgeMs;
     this.dodgeReadyAt = this.dodgeUntil + stats.dodgeCooldown;
     this.melee.cancel();
@@ -275,7 +302,15 @@ export class Player extends Entity {
     /* dodge movement */
     if (this.ctx.now < this.dodgeUntil) {
       const step = (PLAYER_BASE.dodgeSpeed * dt) / 1000;
-      const moved = moveGrid(this.ctx, this.x, this.y, (this.dodgeVX / PLAYER_BASE.dodgeSpeed) * step, (this.dodgeVY / PLAYER_BASE.dodgeSpeed) * step, BODY_HALF_W, BODY_HALF_H);
+      const moved = moveGrid(
+        this.ctx,
+        this.x,
+        this.y,
+        (this.dodgeVX / PLAYER_BASE.dodgeSpeed) * step,
+        (this.dodgeVY / PLAYER_BASE.dodgeSpeed) * step,
+        BODY_HALF_W,
+        BODY_HALF_H,
+      );
       this.setPos(moved.x, moved.y);
       /* Rime Veil: chill foes you dodge past */
       if (stats.dodgeChillMs > 0 && this.ctx.now > this.dodgeChillAt) {
@@ -290,7 +325,10 @@ export class Player extends Entity {
       }
       if (!this.ctx.reducedFx && this.ctx.now > this.trailAt) {
         this.trailAt = this.ctx.now + 45;
-        const ghost = this.ctx.fx.acquire(this.x,this.y,this.sprite.texture.key).setFrame(this.sprite.frame.name).setScale(this.sprite.scaleX);
+        const ghost = this.ctx.fx
+          .acquire(this.x, this.y, this.sprite.texture.key)
+          .setFrame(this.sprite.frame.name)
+          .setScale(this.sprite.scaleX);
         ghost.setOrigin(0.5, 0.62);
         ghost.setFlipX(this.facingLeft);
         ghost.setAlpha(0.35);
@@ -298,23 +336,33 @@ export class Player extends Entity {
         ghost.setDepth(this.y - 1);
         this.ctx.tweens.add({ targets: ghost, alpha: 0, duration: 220, onComplete: () => this.ctx.fx.recycle(ghost) });
       }
-if(this.dashStrike){
- for(const e of this.ctx.enemies){
- if(!e.alive||!e.activated||this.struck.has(e)||!this.withinContact(e.x,e.y,43))continue;
- this.struck.add(e);
- e.takeDamage(stats.meleeDamage*1.3*(e.isBoss||e.isChampion?stats.bossDmgMult:1),{sourceX:this.x,sourceY:this.y,knockback:135,crit:false});
- this.mana=Math.min(stats.maxMana,this.mana+4);
- }
- }
- this.updateAnim('dodge');
+      if (this.dashStrike) {
+        for (const e of this.ctx.enemies) {
+          if (!e.alive || !e.activated || this.struck.has(e) || !this.withinContact(e.x, e.y, 43)) continue;
+          this.struck.add(e);
+          e.takeDamage(stats.meleeDamage * 1.3 * (e.isBoss || e.isChampion ? stats.bossDmgMult : 1), {
+            sourceX: this.x,
+            sourceY: this.y,
+            knockback: 135,
+            crit: false,
+          });
+          this.mana = Math.min(stats.maxMana, this.mana + 4);
+        }
+      }
+      this.updateAnim('dodge');
       return;
     }
 
-if(this.charge.active&&this.ctx.now>=this.glowAt){
- this.glowAt=this.ctx.now+125;
- this.ctx.fx.spawn('magic_circle',this.x,this.y,{depth:this.y-1,scale:.28+.45*this.progress,tint:this.progress>=1?0xffce77:0xb691ff,duration:165});
- }
- /* melee phases */
+    if (this.charge.active && this.ctx.now >= this.glowAt) {
+      this.glowAt = this.ctx.now + 125;
+      this.ctx.fx.spawn('magic_circle', this.x, this.y, {
+        depth: this.y - 1,
+        scale: 0.28 + 0.45 * this.progress,
+        tint: this.progress >= 1 ? 0xffce77 : 0xb691ff,
+        duration: 165,
+      });
+    }
+    /* melee phases */
     this.updateMeleePhase();
 
     /* movement */
@@ -330,17 +378,25 @@ if(this.charge.active&&this.ctx.now>=this.glowAt){
     const targetX = vx * stats.moveSpeed;
     const targetY = vy * stats.moveSpeed;
     const difference = Math.hypot(targetX - this.velocityX, targetY - this.velocityY);
-    const fraction = difference ? Math.min(1, stats.moveSpeed * dt / response / difference) : 1;
+    const fraction = difference ? Math.min(1, (stats.moveSpeed * dt) / response / difference) : 1;
     this.velocityX += (targetX - this.velocityX) * fraction;
     this.velocityY += (targetY - this.velocityY) * fraction;
     this.moving = this.velocityX !== 0 || this.velocityY !== 0;
     if (this.moving) {
       const step = dt / 1000;
-      const moved = moveGrid(this.ctx, this.x, this.y, this.velocityX * step, this.velocityY * step, BODY_HALF_W, BODY_HALF_H);
+      const moved = moveGrid(
+        this.ctx,
+        this.x,
+        this.y,
+        this.velocityX * step,
+        this.velocityY * step,
+        BODY_HALF_W,
+        BODY_HALF_H,
+      );
       this.setPos(moved.x, moved.y);
     }
 
-    if(this.ctx.now<this.castUntil)return;
+    if (this.ctx.now < this.castUntil) return;
     /* animation state */
     if (this.melee.phase === 'none' && this.ctx.now > this.hurtUntil) {
       this.updateAnim(this.moving ? 'walk' : 'idle');
@@ -387,13 +443,24 @@ if(this.charge.active&&this.ctx.now>=this.glowAt){
       if (!inMeleeSector(this.x, this.y, aim, sector.reach, sector.arcRad, e.x, e.y, e.radius)) continue;
       if (!this.lineOfSightFrom(e.x, e.y)) continue;
       this.melee.hitSet.add(e);
-      const crit = Math.random() < stats.critChance+(isThird&&this.ctx.run.weapon==='knife'?.32:0);
-      const weapon=this.ctx.run.weapon;
- this.mana=Math.min(stats.maxMana,this.mana+(isThird?7:3));
- const comboMult = isThird ? (weapon==='cleaver'?1.85:weapon==='knife'?1.55:MELEE.finisherDamageMult) : 1;
+      const crit = Math.random() < stats.critChance + (isThird && this.ctx.run.weapon === 'knife' ? 0.32 : 0);
+      const weapon = this.ctx.run.weapon;
+      this.mana = Math.min(stats.maxMana, this.mana + (isThird ? 7 : 3));
+      const comboMult = isThird
+        ? weapon === 'cleaver'
+          ? 1.85
+          : weapon === 'knife'
+            ? 1.55
+            : MELEE.finisherDamageMult
+        : 1;
       let damage = stats.meleeDamage * comboMult * (crit ? stats.critMult : 1);
       if (e.isBoss || e.isChampion) damage *= stats.bossDmgMult;
-      e.takeDamage(damage, { sourceX: this.x, sourceY: this.y, knockback: isThird&&weapon!=='knife'?235:crit?170:110, crit });
+      e.takeDamage(damage, {
+        sourceX: this.x,
+        sourceY: this.y,
+        knockback: isThird && weapon !== 'knife' ? 235 : crit ? 170 : 110,
+        crit,
+      });
       if (crit) this.onCrit(this.x, this.y, damage, e);
       if (stats.lifesteal > 0) this.heal(damage * stats.lifesteal);
     }
@@ -414,13 +481,15 @@ if(this.charge.active&&this.ctx.now>=this.glowAt){
   }
 
   /** Remaining cooldown fractions (0 = ready) for the HUD. */
-  cooldownFractions(){
+  cooldownFractions() {
     const now = this.ctx.now;
     const stats = this.ctx.run.stats;
     const frac = (readyAt: number, cd: number): number => Math.max(0, Math.min(1, (readyAt - now) / Math.max(1, cd)));
     return {
       melee: frac(this.melee.readyAt, stats.meleeCooldown),
- spells:Object.fromEntries(this.ctx.run.slots.map(id=>[id,frac(this.ready[id]??0,spellInfo(this.ctx.run,id).cooldown)])),
+      spells: Object.fromEntries(
+        this.ctx.run.slots.map((id) => [id, frac(this.ready[id] ?? 0, spellInfo(this.ctx.run, id).cooldown)]),
+      ),
       dodge: frac(this.dodgeReadyAt, stats.dodgeCooldown),
     };
   }

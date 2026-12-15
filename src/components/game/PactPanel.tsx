@@ -43,13 +43,33 @@ export default function PactPanel() {
         <GoldRule className="mx-auto mt-3" />
 
         <div className="grid grid-cols-3 gap-3 my-4">
- {(Object.keys(WEAPONS) as WeaponId[]).map(id=>{
- const blade=WEAPONS[id],locked=shards<blade.shards;
- return <button type="button" key={id} className="spell-cell" onClick={()=>setWeapon(id)} aria-pressed={weapon===id} disabled={locked}>
- <img className="w-10 pixelated" src={assetPath('/assets/icons/'+({sword:'melee',knife:'dodge',cleaver:'whirlwind'})[id]+'.png')} alt=""/>
- <span>{blade.name}<small>{locked?blade.shards+' soul shards required':blade.desc}</small></span></button>
- })}
- </div>
+          {(Object.keys(WEAPONS) as WeaponId[]).map((id) => {
+            const blade = WEAPONS[id],
+              locked = shards < blade.shards;
+            return (
+              <button
+                type="button"
+                key={id}
+                className="spell-cell"
+                onClick={() => setWeapon(id)}
+                aria-pressed={weapon === id}
+                disabled={locked}
+              >
+                <img
+                  className="w-10 pixelated"
+                  src={assetPath(
+                    '/assets/icons/' + { sword: 'melee', knife: 'dodge', cleaver: 'whirlwind' }[id] + '.png',
+                  )}
+                  alt=""
+                />
+                <span>
+                  {blade.name}
+                  <small>{locked ? blade.shards + ' soul shards required' : blade.desc}</small>
+                </span>
+              </button>
+            );
+          })}
+        </div>
         <div className="rb-scroll mt-4 grid max-h-[42vh] grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
           {PACTS.map((pact) => {
             const sworn = pactSelection.includes(pact.id);

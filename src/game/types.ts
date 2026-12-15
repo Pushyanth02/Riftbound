@@ -20,7 +20,8 @@ export type UiState =
   | 'victory';
 
 export type WeaponId = 'sword' | 'knife' | 'cleaver';
-export type RoomType = 'start' | 'combat' | 'rest' | 'treasure' | 'encounter' | 'boss' | 'exit' | 'challenge' | 'trap' | 'secret';
+export type RoomType =
+  'start' | 'combat' | 'rest' | 'treasure' | 'encounter' | 'boss' | 'exit' | 'challenge' | 'trap' | 'secret';
 
 export type UpgradeId =
   | 'maxhp'
@@ -89,11 +90,11 @@ export interface PactInfo {
 
 export interface HudState {
   objective: string;
-  charge:number;
- charging:SpellId|null;
- slots:SpellLoadout;
- book:SpellInfo[];
- safe:boolean;
+  charge: number;
+  charging: SpellId | null;
+  slots: SpellLoadout;
+  book: SpellInfo[];
+  safe: boolean;
   hp: number;
   maxHp: number;
   mana: number;
@@ -111,7 +112,7 @@ export interface HudState {
   /** remaining cooldown fraction 0..1 keyed by slot */
   cooldowns: {
     melee: number;
-    spells:Partial<Record<SpellId,number>>;
+    spells: Partial<Record<SpellId, number>>;
     dodge: number;
   };
   relics: RelicInfo[];
@@ -131,10 +132,13 @@ export interface BossState {
   champion?: boolean;
 }
 
-export interface MinimapData {rows:RouteNode[][];path:number[]}
+export interface MinimapData {
+  rows: RouteNode[][];
+  path: number[];
+}
 
 export interface RunStats {
-  spells:SpellInfo[];
+  spells: SpellInfo[];
   seed: number;
   floor: number;
   level: number;
@@ -238,8 +242,8 @@ export type Command =
   | { type: 'boon'; index: number }
   | { type: 'chamber'; index: number }
   | { type: 'pacts:back' }
-  | { type:'cast';slot:CastSlot }
-  | { type:'equip';id:SpellId;index:number }
+  | { type: 'cast'; slot: CastSlot }
+  | { type: 'equip'; id: SpellId; index: number }
   | { type: 'potion'; kind: 'health' | 'mana' }
   | { type: 'settings'; settings: Settings }
   | { type: 'inventory'; open: boolean }

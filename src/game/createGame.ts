@@ -9,13 +9,15 @@ export async function createGame(parent: HTMLElement): Promise<DestroyGame> {
   const { GameScene } = await import('./scenes/game');
 
   // CPU WebGL rasterizers spend most of a frame copying the framebuffer.
- // Native canvas is substantially faster there. Keep WebGL on real GPUs.
- const probe=document.createElement('canvas').getContext('webgl',{failIfMajorPerformanceCaveat:true});
- const info=probe?.getExtension('WEBGL_debug_renderer_info');
- const software=!probe||(info&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(probe.getParameter(info.UNMASKED_RENDERER_WEBGL)));
- probe?.getExtension('WEBGL_lose_context')?.loseContext();
- const game = new Phaser.Game({
-    type: software?Phaser.CANVAS:Phaser.AUTO,
+  // Native canvas is substantially faster there. Keep WebGL on real GPUs.
+  const probe = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true });
+  const info = probe?.getExtension('WEBGL_debug_renderer_info');
+  const software =
+    !probe ||
+    (info && /SwiftShader|llvmpipe|Software Rasterizer/i.test(probe.getParameter(info.UNMASKED_RENDERER_WEBGL)));
+  probe?.getExtension('WEBGL_lose_context')?.loseContext();
+  const game = new Phaser.Game({
+    type: software ? Phaser.CANVAS : Phaser.AUTO,
     parent,
     backgroundColor: '#0e0a14',
     pixelArt: true,
