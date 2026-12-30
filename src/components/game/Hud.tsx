@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/lib/gameStore';
 import { assetPath } from '@/lib/assetPath';
+import { SHARDS } from '@/game/shards';
 import { PATRONS } from '@/game/config';
 import { clamp01 } from './shared';
 import { Keycap } from './shared';
@@ -383,8 +384,14 @@ export default function Hud() {
         <div className="rb-panel !p-1.5">
           <MinimapCanvas data={minimap} large={mapLarge} />
         </div>
+        {(mapLarge || boss) && hud.bargains.length > 0 && (
+          <div className="rounded-sm bg-black/75 px-3 py-2 text-xs text-[var(--gold)]">
+            {hud.bargains.map((b, i) => (
+              <div key={i}>{SHARDS[i].bearer} · {b === 'wear' ? SHARDS[i].attack : b === 'seal' ? 'Sealed' : 'Passed'}</div>
+            ))}
+          </div>
+        )}
       </div>
-
       {/* boss bar */}
       {boss && <BossBar boss={boss} />}
 
@@ -411,13 +418,24 @@ export default function Hud() {
           </span>
         </div>
       )}
+      {(hud.thread > 0 || hud.teachThread) && !hud.charging && !prompt && (
+        <div className="absolute bottom-[100px] left-1/2 -translate-x-1/2 whitespace-nowrap border border-[#996ac3]/60 bg-[#140e1d]/95 px-4 py-1.5 text-center font-body text-sm text-[#eadcff]">
+          {hud.thread ? (
+            <>
+              <span className="font-bold text-[#d3acff]">{hud.marked} marked</span>
+              {!hud.bindOnly && ' · Click 3× to cut'} · Hold 1–3 to bind
+              <div className="absolute bottom-0 left-0 h-[2px] bg-[#ca95ff]" style={{ width: hud.thread * 100 + '%' }} />
+            </>
+          ) : 'Space · Dash past a foe to draw a Rift Thread'}
+        </div>
+      )}
       {hud.charging && (
         <div className="absolute bottom-28 left-1/2 -translate-x-1/2 bg-black/80 p-2 text-center text-sm text-[var(--bone)]">
           {hud.book.find((s) => s.id === hud.charging)?.name} ·{' '}
           {hud.charge < 1
             ? 'Charging'
             : hud.mana >= (hud.book.find((s) => s.id === hud.charging)?.mana ?? 0) + 6
-              ? 'Empowered'
+              ? hud.thread ? 'Release to bind · ' + hud.marked + ' marked' : 'Empowered'
               : 'Normal cast'}
           <div className="mt-1 h-1 bg-[var(--stone)]">
             <div className="h-full bg-[var(--gold)]" style={{ width: hud.charge * 100 + '%' }} />

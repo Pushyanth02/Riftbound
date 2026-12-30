@@ -1,8 +1,6 @@
 # Asset Licenses and Attribution
 
-All art in this game comes from the free/demo packs supplied in the uploaded
-archives. No paid downloads were bypassed; no assets were fabricated. Sources
-were inspected and verified before integration.
+The MIT license covers code. Game art retains the individual terms below.
 
 ## Packs used
 
@@ -52,6 +50,12 @@ were inspected and verified before integration.
 - Files: `public/assets/icons/*`
 - License: free pack ("Special Note to the Dev.txt" was empty of license
   terms); credit appreciated.
+
+### 7. Pixel Art Objects for RPG Dungeon Asset Pack — CraftPix.net 2D Game Assets
+
+- [Original OpenGameArt listing](https://opengameart.org/content/pixel-art-objects-for-rpg-dungeon-asset-pack) · [OGA-BY 3.0 license](https://static.opengameart.org/OGA-BY-3.0.txt)
+- The file `public/assets/props/craftpix_dungeon.png` is an unchanged copy of `PNG/Other_objects.png` from the public edition. The arena renderer selects, scales and positions standards, trophies and wall decorations, and draws a gold crown on the standards. Credit is also displayed in the game.
+- Source archive SHA-256 is pinned in `scripts/asset-tools/craftpix.py`. This grant applies to the linked edition. Membership downloads require their own license review.
 
 ## Generated / procedural elements (not art assets)
 

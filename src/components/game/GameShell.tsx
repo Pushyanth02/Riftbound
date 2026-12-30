@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { initBusBridge, useGameStore } from '@/lib/gameStore';
 import { gameAudio } from '@/game/audio';
 import { cn } from '@/lib/utils';
+import WitnessLedger from './WitnessLedger';
 import MainMenu from './MainMenu';
 import LoadingScreen from './LoadingScreen';
 import Hud from './Hud';
@@ -16,6 +17,7 @@ import ControlsPanel from './ControlsPanel';
 import CreditsPanel from './CreditsPanel';
 import LevelUpModal from './LevelUpModal';
 import BoonModal from './BoonModal';
+import ShardChoicePanel from './ShardChoicePanel';
 import ChamberChoicePanel from './ChamberChoicePanel';
 import PactPanel from './PactPanel';
 import InventoryPanel from './InventoryPanel';
@@ -86,6 +88,7 @@ export default function GameShell() {
       ui === 'paused' ||
       ui === 'levelup' ||
       ui === 'boon' ||
+      ui === 'shard' ||
       ui === 'chamber' ||
       ui === 'inventory' ||
       ui === 'shop' ||
@@ -111,11 +114,13 @@ export default function GameShell() {
       {ui === 'paused' && <PauseMenu />}
       {ui === 'levelup' && <LevelUpModal />}
       {ui === 'boon' && <BoonModal />}
+      {ui === 'shard' && <ShardChoicePanel />}
       {ui === 'chamber' && <ChamberChoicePanel />}
       {ui === 'inventory' && <InventoryPanel />}
       {ui === 'shop' && <ShopPanel />}
       {ui === 'settings' && <SettingsPanel />}
       {ui === 'controls' && <ControlsPanel />}
+      {ui === 'ledger' && <WitnessLedger />}
       {ui === 'credits' && <CreditsPanel />}
       {ui === 'dead' && <DeathScreen />}
       {ui === 'victory' && <VictoryScreen />}

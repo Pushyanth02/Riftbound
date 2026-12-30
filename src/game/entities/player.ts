@@ -1,3 +1,4 @@
+import { RiftThread, THREAD, type Weave } from '../thread';
 import { cast } from '../casting';
 import { spellInfo, type SpellId } from '../spells';
 /* The player hero: movement, dodge, melee combo, spells, boons, damage, death. */
@@ -31,6 +32,52 @@ export class Player extends Entity {
   heading = 0;
   private facingLeft = false;
   private moving = false;
+
+  readonly thread = new RiftThread();
+  marked = 0;
+
+  updateThread() {
+    if (this.dying || this.ctx.dungeon.rooms[0].cleared) this.thread.clear();
+    return this.thread.update(this.ctx, this.ctx.now, this, THREAD.range + (this.ctx.run.bargains[2] === 'wear' ? 64 : 0));
+  }
+
+  private weave(action: Weave) {
+    const { thread, ctx } = this;
+    if (!this.updateThread() || (thread.bindOnly && action === 'cut')) return;
+    const { weapon, stats, bargains } = ctx.run;
+    // Snapshot before any knockback, summon or death can change the selection.
+    const targets = ctx.enemies.filter(e => e.alive && e.activated && thread.touches(ctx, this, e));
+    const cut = action === 'cut';
+    if (!cut && bargains[1] === 'wear') ctx.dispelBolts();
+    if (!thread.spend(action, ctx.now, weapon === 'knife' && targets.length > 0)) return;
+    ctx.play(cut ? 'cut' : 'bind');
+    ctx.fx.spawn(cut ? 'crit_hit' : 'frozen_chill', thread.x, thread.y, { scale: 0.65, tint: 0xc99aff });
+    if (cut && bargains[0] === 'wear') {
+      ctx.fx.spawn('shockwave', thread.x, thread.y, { scale: 0.65 });
+      for (const e of ctx.enemies) {
+        if (!e.alive || !e.activated || targets.includes(e) ||
+          dist2(thread.x, thread.y, e.x, e.y) > (40 + e.radius) ** 2 ||
+          !gridLineOfSight(ctx, thread.x, thread.y, e.x, e.y)) continue;
+        e.takeDamage(stats.meleeDamage * 0.25 * (e.isBoss || e.isChampion ? stats.bossDmgMult : 1),
+          { sourceX: thread.x, sourceY: thread.y, knockback: 0, crit: false });
+      }
+    }
+    for (const e of targets) {
+      const major = e.isBoss || e.isChampion;
+      if (!cut && !major) e.applySlow(THREAD.slow, THREAD.slowMs);
+      else {
+        const damage = stats.meleeDamage * (cut ? THREAD.cut : THREAD.bossBind) * (major ? stats.bossDmgMult : 1);
+        e.takeDamage(damage, { sourceX: this.x, sourceY: this.y, knockback: 0, crit: false, noStagger: !cut });
+      }
+      if (cut && weapon === 'cleaver' && e.alive && !major && e.def.behavior !== 'heavy') {
+        const dx = thread.x - e.x, dy = thread.y - e.y;
+        const k = Math.min(1, 32 / (Math.hypot(dx, dy) || 1));
+        const pos = moveGrid(ctx, e.x, e.y, dx * k, dy * k, BODY_HALF_W, BODY_HALF_H);
+        e.setPos(pos.x, pos.y);
+      }
+      ctx.fx.spawn(cut ? 'hit_spark' : 'frozen_chill', e.x, e.y - 10, { tint: cut ? 0xe4baff : 0x65d9d0 });
+    }
+  }
 
   /* dodge */
   private dodgeUntil = 0;
@@ -163,6 +210,7 @@ export class Player extends Entity {
     this.ready[id] = now + spell.cooldown;
     this.castUntil = now + 145;
     this.sprite.play({ key: 'player_atk2', duration: 170 });
+    if (empowered) this.weave('bind');
     cast(this.ctx, spell, empowered, this.onCrit.bind(this));
   }
 
@@ -186,6 +234,7 @@ export class Player extends Entity {
     const len = Math.hypot(dx, dy) || 1;
     this.dodgeVX = (dx / len) * PLAYER_BASE.dodgeSpeed;
     this.dodgeVY = (dy / len) * PLAYER_BASE.dodgeSpeed;
+    this.thread.start(this);
     this.dashStrike = false;
     this.struck.clear();
     this.dodgeUntil = this.ctx.now + PLAYER_BASE.dodgeMs;
@@ -353,6 +402,7 @@ export class Player extends Entity {
       return;
     }
 
+    this.thread.finish(this.ctx.now, this, this.ctx.run.weapon === 'sword');
     if (this.charge.active && this.ctx.now >= this.glowAt) {
       this.glowAt = this.ctx.now + 125;
       this.ctx.fx.spawn('magic_circle', this.x, this.y, {
@@ -411,6 +461,7 @@ export class Player extends Entity {
   private updateMeleePhase(): void {
     const now = this.ctx.now;
     const ev = this.melee.tick(now, this.cadence(), this.ctx.run.stats.meleeCooldown, this.aimAngle, this.dodgeUntil);
+    if (ev?.type === 'active-start' && this.melee.comboIndex === 3) this.weave('cut');
     /* the active window keeps accepting targets that enter the arc */
     if (this.melee.phase === 'active' && now < this.melee.phaseUntil) this.resolveMeleeHits();
     if (!ev) return;

@@ -177,6 +177,45 @@ export function buildDungeon(scene: Phaser.Scene, d: Dungeon): BuiltDungeon {
     g.fillRect(x + 9, y + 10, 14, 4);
   }
   g.restore();
+  // Hang the ornaments on the parapet. Keep the combat grid and seeded rolls unchanged.
+  const props = scene.textures.get('craftpix_dungeon').getSourceImage() as HTMLImageElement;
+  const boss = d.rooms[0].type === 'boss';
+  for (const direction of [-1, 1]) {
+    for (const offset of [3, 6]) {
+      const x = cx + direction * offset * TILE;
+      const top = 64;
+      g.fillStyle = '#120b1b';
+      g.fillRect(x - 21, top - 29, 42, 67);
+      g.fillStyle = '#33263e';
+      g.fillRect(x - 18, top - 27, 36, 61);
+      for (const y of [top - 29, top - 23, top + 27, top + 33]) {
+        g.fillStyle = palette.rim;
+        g.fillRect(x - 21, y, 42, 2);
+        g.fillStyle = '#1a1426';
+        g.fillRect(x - 21, y + 2, 42, 4);
+      }
+      if (offset === 3) {
+        // Two colors of hanging standard, with a custom gold crown stitched onto the cloth.
+        g.drawImage(props, floor === 2 ? 192 : 160, 64, 32, 32, x - 32, top - 20, 64, 64);
+        g.strokeStyle = '#edd092';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(x - 8, top - 2);
+        g.lineTo(x - 6, top + 9);
+        g.lineTo(x + 6, top + 9);
+        g.lineTo(x + 8, top - 2);
+        g.moveTo(x, top - 6);
+        g.lineTo(x, top + 9);
+        g.stroke();
+      } else {
+        g.drawImage(props, 0, 0, 48, 48, x - 24, top - 20, 48, 48);
+      }
+    }
+    for (const row of [8, 12]) {
+      const x = cx + direction * 11 * TILE;
+      g.drawImage(props, boss ? 128 : 64, 48, 32, 48, x - 16, row * TILE - 7, 32, 48);
+    }
+  }
   texture.refresh();
   const layer = scene.add.image(0, 0, 'arena').setOrigin(0).setDepth(-100);
   const columns = pillars.map((o) => {

@@ -21,6 +21,8 @@ import {
 } from '../config';
 import type { GameContext } from '../ctx';
 import { Entity, feetWalkable, dist2, gridLineOfSight, moveGrid } from './base';
+import { kingPlan } from '../shards';
+import { touchesLine } from '../thread';
 import { scaledEnemyStats } from '../dungeon/generator';
 
 export type EnemyState =
@@ -38,6 +40,7 @@ const sepScratch = { x: 0, y: 0 };
 const towardScratch = { x: 0, y: 0 };
 
 export interface DamageOpts {
+  noStagger?: boolean;
   sourceX: number;
   sourceY: number;
   knockback: number;
@@ -190,7 +193,7 @@ abstract class Hostile extends Entity {
     );
     this.setPos(moved.x, moved.y);
     const limit = this.isBoss ? 120 : this.isChampion ? 85 : 36;
-    if (resist > 0 && this.ctx.now >= this.vulnerableUntil) {
+    if (!opts.noStagger && resist > 0 && this.ctx.now >= this.vulnerableUntil) {
       this.posture += amount * 0.55 + opts.knockback * 0.1;
       if (this.posture >= limit) {
         this.posture = 0;
@@ -1378,6 +1381,68 @@ export class Boss extends Enemy {
   phase = 1;
   phases = 2;
   private actionQueue: BossAction[] = [];
+  private lane: {
+    start: { x: number; y: number };
+    end: { x: number; y: number };
+    action: 'charge' | 'echo' | 'split';
+    impact: number;
+    hit: boolean;
+  } | null = null;
+
+  drawLane(g: Phaser.GameObjects.Graphics) {
+    const lane = this.lane;
+    if (!lane || !this.alive || this.ctx.now >= lane.impact) return;
+    const { start, end, action } = lane;
+    if (action === 'split') {
+      g.lineStyle(3, 0x88f6db, 0.8).lineBetween(start.x, start.y, end.x, end.y);
+      return;
+    }
+    const dx = end.x - start.x, dy = end.y - start.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const ux = dx / length, uy = dy / length;
+    g.lineStyle(40, 0xe72344, 0.35).lineBetween(start.x, start.y, end.x, end.y);
+    g.lineStyle(1.5, 0xff6657);
+    for (let sign = -1; sign <= 1; sign += 2) {
+      const x = 20 * uy * sign, y = -20 * ux * sign;
+      g.lineBetween(start.x + x, start.y + y, end.x + x, end.y + y);
+    }
+    for (let i = 18; i < length; i += 30) {
+      const x = start.x + ux * i, y = start.y + uy * i;
+      g.beginPath().moveTo(x - 8 * ux - 10 * uy, y - 8 * uy + 10 * ux)
+        .lineTo(x, y).lineTo(x - 8 * ux + 10 * uy, y - 8 * uy - 10 * ux).strokePath();
+    }
+    g.strokeCircle(end.x, end.y, 20);
+  }
+
+  private resolveLane() {
+    const lane = this.lane;
+    if (!lane || this.ctx.now < lane.impact) return;
+    const { action, start, end } = lane;
+    const p = this.ctx.player;
+    if (action === 'split') {
+      const angle = Math.atan2(end.y - start.y, end.x - start.x);
+      for (const offset of [-0.92, -0.66, -0.4, 0.4, 0.66, 0.92]) {
+        this.ctx.spawnProjectile({ x: start.x, y: start.y, angle: angle + offset,
+          speed: BOSS.boltSpeed, damage: this.damage, kind: 'bossBolt', owner: 'enemy' });
+      }
+      this.lane = null;
+      return;
+    }
+    if (action === 'echo') {
+      if (touchesLine(this.ctx, start, end, p, 20)) p.takeDamage(this.damage, start.x, start.y);
+      this.ctx.fx.spawn('shadow_spikes', end.x, end.y);
+      this.lane = null;
+      return;
+    }
+    const t = Math.min(1, (this.ctx.now - lane.impact) / 260);
+    const x = start.x + t * (end.x - start.x), y = start.y + t * (end.y - start.y);
+    if (!lane.hit && touchesLine(this.ctx, this, { x, y }, p, 20)) {
+      lane.hit = true;
+      p.takeDamage(this.damage, this.x, this.y);
+    }
+    this.setPos(x, y);
+    if (t === 1) this.lane = null;
+  }
   private performing = false;
   private performUntil = 0;
   private summonCount = 0;
@@ -1519,6 +1584,7 @@ export class Boss extends Enemy {
   }
 
   protected cancelPending(): void {
+    this.lane = null;
     this.actionSeq++;
     this.sprite.setAlpha(1);
     this.performing = false;
@@ -1543,6 +1609,7 @@ export class Boss extends Enemy {
     this.setFacing(dx < 0);
 
     if (this.performing) {
+      this.resolveLane();
       if (now > this.performUntil) {
         this.performing = false;
         this.queueNext();
@@ -1575,7 +1642,7 @@ export class Boss extends Enemy {
 
   private buildQueue(): void {
     /* authored action sets per phase (see BOSS.phasePlan in config) */
-    this.actionQueue = (BOSS.phasePlan[this.phase] ?? BOSS.phasePlan[1]).slice() as BossAction[];
+    this.actionQueue = kingPlan(this.phase, this.ctx.run.bargains);
     this.stateUntil = this.ctx.now + (this.phase === 1 ? 950 : this.phase === 2 ? 650 : 480);
   }
 
@@ -1592,7 +1659,35 @@ export class Boss extends Enemy {
        stale volleys and ground hazards never land afterwards */
     const seq = ++this.actionSeq;
     const live = (): boolean => seq === this.actionSeq && this.aiState !== 'dead' && this.activated;
+    const dash = player.thread;
+    if (action === 'echo' && (!dash.end || !gridLineOfSight(this.ctx, dash.x, dash.y, dash.end.x, dash.end.y))) action = 'spikes';
     switch (action) {
+      case 'charge':
+      case 'echo':
+      case 'split': {
+        const echo = action === 'echo' && dash.end;
+        const start = echo ? { x: dash.x, y: dash.y } : { x: this.x, y: this.y };
+        const end = echo ? { ...echo } : { ...start };
+        if (!echo) {
+          const angle = Math.atan2(player.y - this.y, player.x - this.x);
+          const ux = Math.cos(angle), uy = Math.sin(angle);
+          // Trace the boss footprint so the committed charge cannot clip pillars.
+          for (let d = 4; d <= 400; d += 4) {
+            const x = start.x + d * ux, y = start.y + d * uy;
+            if (!feetWalkable(this.ctx, x, y, HALF_W, HALF_H) ||
+              !gridLineOfSight(this.ctx, end.x, end.y, x, y)) break;
+            end.x = x;
+            end.y = y;
+          }
+        }
+        const impact = this.ctx.now + 900;
+        this.lane = { start, end, action, impact, hit: false };
+        this.performUntil = impact + 620;
+        this.ctx.play('summon');
+        this.sprite.play(this.defSprite + '_atk1');
+        this.sprite.chain(this.defSprite + '_idle');
+        break;
+      }
       case 'fan': {
         this.performUntil = this.ctx.now + 700;
         this.sprite.play(`${this.defSprite}_atk1`);

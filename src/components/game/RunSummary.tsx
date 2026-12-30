@@ -3,6 +3,7 @@
 /* Shared run-summary block for death and victory screens. */
 
 import type { RunStats } from '@/game/types';
+import { SHARDS } from '@/game/shards';
 import { PACT_MAP } from '@/game/config';
 import { assetPath } from '@/lib/assetPath';
 import { formatTime } from './shared';
@@ -36,6 +37,11 @@ export function RunSummary({ stats }: { stats: RunStats }) {
           </span>
         ))}
       </div>
+      {stats.bargains.length > 0 && (
+        <p className="mt-3 text-center text-sm text-[var(--gold)]">
+          {stats.bargains.map((b, i) => SHARDS[i].bearer + ' · ' + (b === 'seal' ? 'Sealed' : b === 'wear' ? 'Worn' : 'Passed')).join('  /  ')}
+        </p>
+      )}
       {stats.relics.length > 0 && (
         <div className="mt-4">
           <p className="rb-smallcaps mb-2 text-center text-[9px] text-[var(--gold)]">Relics carried</p>
