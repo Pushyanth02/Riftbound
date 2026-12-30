@@ -3,6 +3,8 @@
    Respects browser autoplay rules: the context resumes on first user gesture. */
 
 type Cue =
+  | 'cut'
+  | 'bind'
   | 'swing'
   | 'hit'
   | 'crit'
@@ -227,6 +229,14 @@ class GameAudio {
     if (!this.ctx || this.ctx.state !== 'running') return;
     if (this.volumes.sfx <= 0.001 || this.volumes.master <= 0.001) return;
     switch (cue) {
+      case 'cut':
+        this.noise(0.09, 0.17, 4500, 900);
+        this.tone('triangle', 1150, 160, 0.15, 0.13);
+        break;
+      case 'bind':
+        this.tone('sine', 180, 770, 0.32, 0.12);
+        this.tone('triangle', 430, 390, 0.42, 0.08);
+        break;
       case 'swing':
         if (!this.throttle('swing', 60)) return;
         this.noise(0.12, 0.25, 2400, 600);

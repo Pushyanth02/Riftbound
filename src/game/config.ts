@@ -459,7 +459,7 @@ export const BOSS = {
   ringGaps: 3,
 } as const;
 
-export type BossAction = 'fan' | 'spikes' | 'summon' | 'burst' | 'teleport' | 'walk' | 'storm' | 'ring';
+export type BossAction = 'charge' | 'split' | 'echo' | 'fan' | 'spikes' | 'summon' | 'burst' | 'teleport' | 'walk' | 'storm' | 'ring';
 
 /* ------------------------------ floors ------------------------------ */
 
@@ -633,6 +633,9 @@ export const CONTROLS: { keys: string; action: string }[] = [
   { keys: 'Left Click', action: 'Melee attack' },
   { keys: 'Right Click', action: 'Spell slot 1' },
   { keys: 'Space', action: 'Dash · attack during dash to strike' },
+  { keys: 'Space', action: 'Draw a thread. Move to line up enemies.' },
+  { keys: 'LMB ×3', action: 'Cut all marked foes on swing three' },
+  { keys: 'Hold 1/2/3', action: 'Release empowered to bind marked foes' },
   { keys: '1 2 3', action: 'Cast · hold to empower (+6 mana)' },
   { keys: 'Q', action: 'Drink health potion' },
   { keys: 'F', action: 'Drink mana potion' },

@@ -34,6 +34,7 @@ export interface GameContext extends Phaser.Scene, GridWorld {
   enemies: Enemy[];
   now: number;
   reducedFx: boolean;
+  dispelBolts(): void;
   spawnProjectile(spawn: ProjectileSpawn): void;
   spawnPickup(
     kind: 'coin' | 'heart' | 'mana' | 'gem' | 'potion-h' | 'potion-m' | 'soul',

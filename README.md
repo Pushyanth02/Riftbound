@@ -54,6 +54,8 @@ Choose the next chamber by walking to a reward-marked portal and pressing
 |---|---|
 | **Procedural dungeon** | Seeded routes, six combat layouts per stratum, hidden reliquaries, trials, traps, merchants and healing shrines |
 | **Combat** | 3-hit melee combo with arc hitboxes, crits, hit-stop, knockback, invulnerable dashes and dash strikes |
+| **Rift Thread** | Dash past foes, then align the line with their feet. Cut on the third swing or slow them with an empowered spell. Serra stops one ordinary bolt, Kael can bind after a successful cut, and Brann pulls lighter foes toward the anchor. |
+| **Ashen Shards** | At the exit after each champion, seal for up to 15% health or wear a power that also changes the King’s attacks. Hold Tab to see bargains. Read the six accounts in the Witness Ledger across runs. |
 | **Riftblades** | Three heroes - Serra the Ashen Warden, Kael the Nightblade, Brann the Gravebreaker - each with its own reach, tempo and crit profile |
 | **Spellbook** | Three equipped spells, eight discoveries and three ranks per spell. Fireball, Frost Nova, Arcane Bolt, Whirlwind, Void Rift, Shadow Spikes, Soul Drain and Ember Sigil |
 | **Boons** | Patron offerings from The Ashen Chorus, The Still Water and The Hungering Dark in three rarities, offered at boon shrines |
@@ -63,10 +65,10 @@ Choose the next chamber by walking to a reward-marked portal and pressing
 | **Enemies** | A ten-kind roster across six readable behaviors - rushers, lungers, ranged skirmishers, heavies, shielded guard counters and interruptible summoners |
 | **Bosses** | Three shard-bearer champions and Vashtamor, the Crownless King - with a third phase under The Third Coronation |
 | **HUD & route map** | Reward previews, current path, boss bars, charge meter and cooldowns |
-| **Persistence** | Local chamber-entry checkpoints. Older saves resume at the start of the saved floor with Whirlwind in the book |
+| **Persistence** | Local chamber-entry checkpoints. Version 3 saves preserve the current room and spellbook. Versions 1 and 2 resume at the saved sanctuary. Previously passed champions grant no retroactive powers |
 | **Audio** | Fully synthesized Web Audio soundtrack and SFX - zero audio assets, zero loading |
 | **Accessibility** | Reduced-FX mode, adjustable mix, keyboard remap-ready controls, ARIA-labelled UI |
-| **QA** | 40 deterministic gameplay/combat tests, CI on every push, F3 combat-timing debug overlay |
+| **QA** | 50 deterministic gameplay/combat tests, CI on every push, F3 combat-timing debug overlay |
 
 ## Quick Start
 
@@ -110,9 +112,11 @@ bun scripts/serve-pages.ts 4173   # http://localhost:4173/Riftbound/
 | **W A S D** | Move |
 | **Mouse** | Aim |
 | **Left click** | Melee attack (3-hit combo) |
-| **Space** | Dash along movement or aim. Left click during the dash to strike |
+| **Space** | Dash along movement or aim. Left click during the dash to strike. Travel one tile to anchor a thread for 2.4 seconds |
 | **1 / 2 / 3** | Tap to cast an equipped spell. Hold for 650 ms and release for an empowered cast costing 6 extra mana |
 | **Right click** | Alternate cast or charge for slot 1 |
+| **Third melee swing** | Cut marked enemies. Moving behind cover, going beyond six tiles, or dashing again breaks the old thread |
+| **Empowered cast** | Bind marked enemies for 1.2 seconds. Bosses and champions take thread damage instead |
 | **Q / F** | Health / mana potion |
 | **E** | Interact - chests, shrines, portals, merchant |
 | **Tab** (hold) | View the full route |
@@ -175,6 +179,9 @@ textures and manifests), so the static export works under GitHub Pages'
 
 ## Asset Pipeline
 
+The reviewed [Craftpix dungeon pack](https://opengameart.org/content/pixel-art-objects-for-rpg-dungeon-asset-pack) uses the public OGA-BY 3.0 edition. Save its ZIP at `game-assets-raw/craftpix/objects.zip` and run `python3 scripts/asset-tools/craftpix.py` to import the one approved sheet. Without the ZIP this command verifies and reuses the tracked sheet. No member credentials or legacy packs are needed for this operation.
+
+
 `python3 scripts/asset-tools/build_assets.py` inspects the source sprite packs,
 normalizes them into `public/assets/`, and emits manifests
 (`effects.json`, `characters.json`, `icons.json`, `asset-manifest.json`) that
@@ -187,7 +194,8 @@ for attribution.
 | Doc | Contents |
 |---|---|
 | [Redesign record](docs/REDESIGN.md) | The v2.0.0 Crownfall redesign: premise, heroes, roster, bosses, strata |
-| [Next phases](docs/NEXT_PHASES.md) | The phased roadmap and acceptance checks |
+| [Development roadmap](docs/ROADMAP.md) | Proposed combat, progression, implementation phases and Craftpix integration after v3 |
+| [Earlier phases](docs/NEXT_PHASES.md) | Descent and Crownfall milestones and outstanding playtests |
 | [Development state](docs/DEVELOPMENT_STATE.md) | Checkpoints: what shipped, how it was verified, what is open |
 | [Art direction](docs/ART_DIRECTION.md) | Palette, typography, UI language |
 | [Asset licenses](docs/ASSET_LICENSES.md) | Attribution for every shipped sprite pack |

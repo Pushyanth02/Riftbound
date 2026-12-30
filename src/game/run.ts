@@ -1,3 +1,4 @@
+import type { Bargain } from './shards';
 import { spellIds, type SpellLoadout, type SpellId } from './spells';
 import { route } from './dungeon/route';
 import { Rng } from './rng';
@@ -22,7 +23,7 @@ import type { WeaponId, PactId, UpgradeId } from './types';
 /** Current checkpoint format version. Version 1 records (the pre-chamber
     format: weapon/boonIds/pacts/souls all optional) are still accepted;
     unknown future versions are rejected instead of half-loaded. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface DerivedStats {
   maxHp: number;
@@ -75,6 +76,7 @@ export interface DerivedStats {
 }
 
 export interface SaveData {
+  bargains?: Bargain[];
   path?: number[];
   slots?: SpellLoadout;
   ranks?: Partial<Record<SpellId, number>>;
@@ -100,6 +102,7 @@ export interface SaveData {
 const count = z.number().int().nonnegative();
 const spell = z.enum(spellIds);
 const saveSchema = z.object({
+  bargains: z.array(z.enum(['seal', 'wear', 'legacy'])).max(3).optional(),
   path: z.array(z.number().int().min(0).max(1)).min(1).max(8).optional(),
   slots: z.tuple([spell, spell, spell]).optional(),
   ranks: z
@@ -137,10 +140,11 @@ export function parseSave(raw: string): SaveData | null {
     const result = saveSchema.safeParse(JSON.parse(raw));
     if (!result.success) return null;
     const data: SaveData = result.data;
-    if (data.version === 3) {
+    if (data.version === 3 || data.version === 4) {
       const rows = route(data.seed, data.floor);
       if (
         !data.path ||
+        (data.version === 4 && data.bargains?.length !== data.floor - 1 + Number(data.path.length === 8)) ||
         !data.path.every((b, i) => rows[i]?.[b]) ||
         !data.slots ||
         new Set(data.slots).size !== 3 ||
@@ -156,6 +160,7 @@ export function parseSave(raw: string): SaveData | null {
 }
 
 export class RunState {
+  bargains: Bargain[] = [];
   path = [0];
   slots: SpellLoadout = ['fireball', 'frost', 'bolt'];
   ranks: Partial<Record<SpellId, number>> = { fireball: 1, frost: 1, bolt: 1 };
@@ -272,6 +277,7 @@ export class RunState {
   toSave(): SaveData {
     return {
       version: SAVE_VERSION,
+      bargains: this.bargains.slice(),
       path: [...this.path],
       slots: [...this.slots],
       ranks: { ...this.ranks },
@@ -297,11 +303,13 @@ export class RunState {
   static fromSave(data: SaveData): RunState {
     const run = new RunState(data.seed, data.pacts ?? [], data.weapon);
     run.floor = data.floor;
-    if (data.version === 3 && data.slots && data.ranks && data.path) {
+    if ((data.version === 3 || data.version === 4) && data.slots && data.ranks && data.path) {
       run.path = [...data.path];
       run.slots = [...data.slots];
       run.ranks = { ...data.ranks };
     } else run.ranks.whirl = 1;
+    run.bargains = data.version === 4 && data.bargains ? data.bargains.slice()
+      : Array.from({ length: data.floor - 1 + Number(run.path.length === 8) }, () => 'legacy' as const);
     run.level = data.level;
     run.xp = data.xp;
     run.xpNeed = xpForLevel(run.level);

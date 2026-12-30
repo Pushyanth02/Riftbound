@@ -1,5 +1,15 @@
 # Quality Report
 
+## Rift Thread playtest branch
+
+- Baseline `eae1669` passed 40 Bun tests. The playtest build passed 50, including the 1,000-seed sweep per stratum, thread contact, timing, checkpoint migration and 48 combinations of hero, bargain and Fury settings. The 48 fixtures check saved state and phase plans.
+- Lint, the Pages export and TypeScript passed. All 113 listed PNGs matched the recorded dimensions and checksum prefixes in both the source tree and the export.
+- A scripted headless Chromium check on the Pages export used seed 181 and controlled enemy placement. Serra marked three enemies and Cut dealt 5.4 damage to each outside the sword arc. A charged slot-three cast applied slow. After a scripted champion kill, the exit prompt accepted Escape, then Wear with the keyboard. Continue restored floor two and the worn shard after reloading.
+- Scripted boss checks exercised Charge, Split Volley and Dash Echo. A separate Seal check restored 50 HP to 65. The Ledger retained both Maugrim accounts across reloads.
+- Remaining checks include unassisted runs for all heroes, new-player comprehension, real GPU performance and Firefox. The scripted encounters use controlled starting states and do not establish difficulty balance.
+
+## Earlier checks
+
 Testing was performed with the agent-browser automated browser (Chromium,
 headless) against the running dev server and the served static export.
 Every test below was actually executed; failures were fixed and re-verified

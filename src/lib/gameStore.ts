@@ -2,7 +2,8 @@
 /* React-side game store: mirrors game state from the bus and emits commands. */
 import { create } from 'zustand';
 import { WEAPONS } from '@/game/config';
-import { parseSave } from '@/game/run';
+import { readCheckpoint } from '@/game/checkpoint';
+import type { ShardPrompt } from '@/game/shards';
 import { bus } from '@/game/bus';
 import type {
   BoonChoice,
@@ -24,7 +25,7 @@ import type {
 
 const SETTINGS_KEY = 'riftbound.settings';
 const BEST_KEY = 'riftbound.best';
-const SAVE_KEY = 'riftbound.save';
+
 const SHARDS_KEY = 'riftbound.shards';
 
 /** Patron boon offer currently awaiting a choice (mirrors the bus event). */
@@ -84,19 +85,10 @@ function loadShards(): number {
   return 0;
 }
 
-export function readSave(): SaveInfo | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    return parseSave(raw);
-  } catch {
-    /* ignore */
-  }
-  return null;
-}
+export const readSave = readCheckpoint;
 
 interface GameStore {
+  shard: ShardPrompt | null;
   ui: UiState;
   /** where settings/controls/credits panels return to */
   panelReturn: UiState;
@@ -124,7 +116,7 @@ interface GameStore {
   shards: number;
 
   setUi: (ui: UiState) => void;
-  openPanel: (panel: 'settings' | 'controls' | 'credits') => void;
+  openPanel: (panel: 'settings' | 'controls' | 'credits' | 'ledger') => void;
   closePanel: () => void;
   setBoot: (p: number) => void;
   setBooted: () => void;
@@ -183,6 +175,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   floorCard: null,
   levelup: null,
   boon: null,
+  shard: null,
   chamber: null,
   runStats: null,
   settings: loadSettings(),
@@ -331,6 +324,7 @@ export function initBusBridge(): void {
     s.getState().setBoon(b);
     s.getState().setUi('boon');
   });
+  bus.on('shard', (shard) => s.setState({ shard }));
   bus.on('chamber', (c) => {
     s.getState().setChamber(c);
     s.getState().setUi('chamber');
@@ -355,6 +349,7 @@ export function initBusBridge(): void {
     s.getState().setUi(state);
     /* game-side state transitions close whichever choice modal was open */
     if (state === 'playing') {
+      s.setState({ shard: null });
       s.getState().setLevelup(null);
       s.getState().setBoon(null);
       s.getState().setChamber(null);

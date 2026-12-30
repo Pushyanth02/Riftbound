@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { LEDGER_KEY } from '@/game/ledger';
 import { useGameStore } from '@/lib/gameStore';
 import { uiClick } from './shared';
 import { Corners, DialogShell, GoldRule } from './shared';
@@ -47,6 +48,8 @@ export default function SettingsPanel() {
     if (timerRef.current) window.clearTimeout(timerRef.current);
     try {
       window.localStorage.removeItem('riftbound.save');
+      window.localStorage.removeItem('riftbound.save.v4');
+      window.localStorage.removeItem(LEDGER_KEY);
       window.localStorage.removeItem('riftbound.best');
     } catch {
       /* storage unavailable */

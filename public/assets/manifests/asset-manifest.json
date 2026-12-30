@@ -1433,6 +1433,16 @@
    "kind": "icon",
    "iconNumber": 741,
    "license": "Raven Fantasy Icons free - ClockworkRaven (clockworkraven.itch.io), free pack, credit appreciated"
+  },
+  {
+   "file": "assets/props/craftpix_dungeon.png",
+   "source": "craftpix/objects.zip/PNG/Other_objects.png",
+   "width": 352,
+   "height": 112,
+   "sha256_16": "cc85ba73c3ba9096",
+   "kind": "prop",
+   "license": "CraftPix.net 2D Game Assets - OGA-BY 3.0",
+   "url": "https://opengameart.org/content/pixel-art-objects-for-rpg-dungeon-asset-pack"
   }
  ]
 }

@@ -79,6 +79,13 @@ export class Projectile extends Entity {
     for (let i = 0; i < steps && !this.dead; i++) this.advance(dt / steps);
   }
 
+  dispel(): boolean {
+    if (this.dead || this.kind !== 'shadowBolt' || this.owner !== 'enemy') return false;
+    this.ctx.fx.spawn('hit_spark', this.x, this.y, { tint: 0x65d9d0 });
+    this.explode(false);
+    return true;
+  }
+
   private advance(dt: number): void {
     const step = dt / 1000;
     const nx = this.x + this.vx * step;
@@ -107,6 +114,10 @@ export class Projectile extends Entity {
       }
     } else {
       const p = this.ctx.player;
+      if (p.thread.block && p.thread.touches(this.ctx, p, this) && this.dispel()) {
+        p.thread.block = false;
+        return;
+      }
       const r = this.radius + p.radius;
       if (dist2(this.x, this.y, p.x, p.y) <= r * r && !p.invulnerable && p.lineOfSightFrom(this.x, this.y)) {
         p.takeDamage(this.damage, this.x, this.y);

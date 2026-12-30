@@ -180,6 +180,14 @@ export default function MainMenu() {
             >
               Credits
             </button>
+            <button
+              ref={b => { if (b) navButtons.current[5] = b; }}
+              type="button"
+              className="rb-btn"
+              onClick={() => { uiClick(); openPanel('ledger'); }}
+            >
+              Witness Ledger
+            </button>
           </nav>
         )}
       </div>

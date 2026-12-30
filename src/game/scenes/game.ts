@@ -41,7 +41,11 @@ import type {
   WeaponId,
 } from '../types';
 import { FxSystem } from '../fx';
-import { RunState, availableUpgrades, boonOffering, parseSave, splitBounty, type SaveData } from '../run';
+import { recordLedger } from '../ledger';
+import { readCheckpoint, writeCheckpoint } from '../checkpoint';
+import type { ShardPrompt } from '../shards';
+import { drawThread } from '../threadView';
+import { RunState, availableUpgrades, boonOffering, splitBounty } from '../run';
 import { Rng, randomSeed } from '../rng';
 import { gameAudio } from '../audio';
 import { generateDungeon, type Dungeon } from '../dungeon/generator';
@@ -65,7 +69,7 @@ import {
 } from '../entities/objects';
 import type { GameContext, ProjectileSpawn } from '../ctx';
 
-const SAVE_KEY = 'riftbound.save';
+
 
 type SceneState = 'idle' | 'running' | 'paused' | 'transition' | 'over';
 
@@ -86,6 +90,7 @@ function relicPreview(def: RelicDef): string {
 export class GameScene extends Phaser.Scene implements GameContext {
   /* GameContext */
   encounter = new EncounterState();
+  private threadFx!: Phaser.GameObjects.Graphics;
   private warnings!: Phaser.GameObjects.Graphics;
   fx!: FxSystem;
   run!: RunState;
@@ -110,6 +115,8 @@ export class GameScene extends Phaser.Scene implements GameContext {
   private hudTimer = 0;
   private pendingClear = -1;
   private clearAt = 0;
+  private shardSerial = 0;
+  private pendingShard: (ShardPrompt & { branch: number }) | null = null;
   private exitsReady = false;
   private loot = new Rng(1);
   private routeRows: ReturnType<typeof route> = [];
@@ -153,6 +160,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
 
   create(): void {
     this.fx = new FxSystem(this);
+    this.threadFx = this.add.graphics().setDepth(6400);
     this.warnings = this.add.graphics().setDepth(6500);
     this.cameras.main.setBackgroundColor('#0e0a14');
 
@@ -267,6 +275,17 @@ export class GameScene extends Phaser.Scene implements GameContext {
       case 'boon':
         this.chooseBoon(cmd.index);
         break;
+      case 'shard': {
+        const offer = this.pendingShard;
+        if (!offer || this.state !== 'paused' || offer.id !== cmd.id) break;
+        this.pendingShard = null;
+        this.resumeGame();
+        if (cmd.choice === 'cancel') break;
+        this.run.bargains.push(cmd.choice);
+        if (cmd.choice === 'seal') this.player.heal(offer.heal);
+        this.advance(offer.branch);
+        break;
+      }
       case 'chamber':
         this.chooseChamber(cmd.index);
         break;
@@ -385,7 +404,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
     });
   }
 
-  private pauseGame(uiState: 'paused' | 'levelup' | 'inventory' | 'shop' | 'boon' | 'chamber' = 'paused'): void {
+  private pauseGame(uiState: 'paused' | 'levelup' | 'inventory' | 'shop' | 'boon' | 'chamber' | 'shard' = 'paused'): void {
     if (this.state === 'running') {
       this.player.cancelCharge();
       this.state = 'paused';
@@ -430,7 +449,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
   }
 
   private continueRun(): void {
-    const data = this.readSave();
+    const data = readCheckpoint();
     if (!data) {
       this.newRun(randomSeed(), []);
       return;
@@ -544,11 +563,14 @@ export class GameScene extends Phaser.Scene implements GameContext {
     this.emitHud();
     this.emitMinimap();
     this.persistSave();
+    if (!recordLedger(this.run.bargains)) this.toast('Witness Ledger could not be saved');
     this.emitUiState('playing');
   }
 
   private teardownFloor(): void {
+    this.pendingShard = null;
     this.time.removeAllEvents();
+    this.threadFx.clear();
     this.warnings.clear();
     this.tweens.killAll();
     this.occluders = [];
@@ -803,6 +825,13 @@ export class GameScene extends Phaser.Scene implements GameContext {
 
   addXp(amount: number): void {
     this.run.addXp(amount);
+  }
+
+  dispelBolts() {
+    let remaining = 3;
+    for (const p of this.projectiles) {
+      if (this.player.thread.touches(this, this.player, p) && p.dispel() && --remaining === 0) break;
+    }
   }
 
   play(cue: string): void {
@@ -1618,6 +1647,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
       bus.emit('boss', null);
     }
 
+    this.player.updateThread();
     /* projectiles */
     for (const p of this.projectiles) p.update(dt);
     {
@@ -1629,6 +1659,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
       this.projectiles.length = w;
     }
 
+    this.bossRef?.drawLane(this.warnings);
     /* redraw the F3 overlay once entities have settled this frame */
     if (this.debugHitboxes) this.drawDebugOverlay(this.debugHitboxes);
 
@@ -1661,6 +1692,8 @@ export class GameScene extends Phaser.Scene implements GameContext {
     /* interaction prompt */
     this.updatePrompt();
 
+    this.player.updateThread();
+    drawThread(this, this.threadFx, this.debugHitboxes);
     /* death check */
     if (this.player.dying && this.state === 'running') {
       this.state = 'over';
@@ -1766,6 +1799,14 @@ export class GameScene extends Phaser.Scene implements GameContext {
 
   private advance(branch: number) {
     if (!this.exitsReady || this.state !== 'running' || this.run.pendingLevelUps > 0 || this.player.dying) return;
+    if (this.dungeon.rooms[0].type === 'encounter' && this.run.bargains.length < this.run.floor) {
+      const max = this.run.stats.maxHp;
+      const heal = Math.max(0, Math.min(max - this.player.hp, Math.round(max * 0.15)));
+      this.pendingShard = { id: ++this.shardSerial, floor: this.run.floor, heal, branch };
+      bus.emit('shard', this.pendingShard);
+      this.pauseGame('shard');
+      return;
+    }
     for (const p of this.pickups) p.bank();
     this.state = 'transition';
     if (!this.upcoming.length && this.run.floor === MAX_FLOOR) {
@@ -1790,6 +1831,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
   private finishRun(victory: boolean): void {
     this.state = 'over';
     const stats: RunStats = {
+      bargains: this.run.bargains.slice(),
       spells: this.run.slots.map((id) => spellInfo(this.run, id)),
       seed: this.run.seed,
       floor: this.run.floor,
@@ -1816,11 +1858,7 @@ export class GameScene extends Phaser.Scene implements GameContext {
       shards: this.run.shardReward,
       pacts: this.run.pacts.slice(),
     };
-    try {
-      window.localStorage.removeItem(SAVE_KEY);
-    } catch {
-      /* storage unavailable */
-    }
+    if (!writeCheckpoint(null)) this.toast('Could not clear the saved run');
     this.refreshSaveInfo();
     if (victory) {
       this.play('victory');
@@ -1917,6 +1955,11 @@ export class GameScene extends Phaser.Scene implements GameContext {
         ? Math.max(0, this.challengeEndsAt - this.now)
         : null;
     const hud: HudState = {
+      bargains: this.run.bargains.slice(),
+      thread: this.player.thread.remaining,
+      marked: this.player.marked,
+      bindOnly: this.player.thread.bindOnly,
+      teachThread: this.run.floor === 1 && this.run.stage === 1 && enemiesLeft > 0,
       charge: this.player.progress,
       charging: this.player.charging,
       slots: [...this.run.slots],
@@ -1961,30 +2004,12 @@ export class GameScene extends Phaser.Scene implements GameContext {
     if (!this.run) return;
     this.run.hp = Math.max(1, this.player?.hp ?? this.run.hp);
     this.run.mana = this.player?.mana ?? this.run.mana;
-    const data = this.run.toSave();
-    try {
-      /* validate before writing: a record that cannot survive its own
-         round-trip never replaces the last good checkpoint */
-      const json = JSON.stringify(data);
-      if (parseSave(json)) window.localStorage.setItem(SAVE_KEY, json);
-    } catch {
-      /* storage unavailable */
-    }
+    if (!writeCheckpoint(this.run.toSave())) this.toast('Progress could not be saved on this device');
     this.refreshSaveInfo();
   }
 
-  private readSave(): SaveData | null {
-    try {
-      const raw = window.localStorage.getItem(SAVE_KEY);
-      if (!raw) return null;
-      return parseSave(raw);
-    } catch {
-      return null;
-    }
-  }
-
   private refreshSaveInfo(): void {
-    const data = this.readSave();
+    const data = readCheckpoint();
     if (data) {
       bus.emit('save:exists', {
         exists: true,

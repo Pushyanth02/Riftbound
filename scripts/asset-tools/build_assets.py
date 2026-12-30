@@ -17,9 +17,10 @@ import os
 import shutil
 import hashlib
 from PIL import Image
+from craftpix import ROOT, add_props
 
-RAW = "/home/z/my-project/game-assets-raw"
-OUT = "/home/z/my-project/public/assets"
+RAW = str(ROOT / "game-assets-raw")
+OUT = str(ROOT / "public/assets")
 
 RUINS = f"{RAW}/itch.io/extracted/ruins/EPIC RPG World Pack - [FREE Demo]Ancient Ruins - Copia"
 T1 = f"{RAW}/itch.io/extracted/tiny01/Tiny RPG Character Asset Pack 01 v2.0 -Free Soldier&Orc/Characters(100x100 split)"
@@ -306,6 +307,7 @@ with open(f"{OUT}/manifests/characters.json", "w") as f:
     json.dump(characters_meta, f, indent=1)
 with open(f"{OUT}/manifests/icons.json", "w") as f:
     json.dump(icons_meta, f, indent=1)
+add_props(OUT, manifest["assets"])
 with open(f"{OUT}/manifests/asset-manifest.json", "w") as f:
     json.dump(manifest, f, indent=1)
 

@@ -139,6 +139,7 @@ export function loadTextures(scene: Phaser.Scene): void {
   scene.load.binary('altar-source', '/assets/props/altar.png');
   scene.load.spritesheet('prop_shrine', '/assets/props/shrine.png', { frameWidth: 160, frameHeight: 128 });
   scene.load.spritesheet('prop_chalice', '/assets/props/chalice.png', { frameWidth: 64, frameHeight: 64 });
+  scene.load.image('craftpix_dungeon', '/assets/props/craftpix_dungeon.png');
   scene.load.image('prop_arch', '/assets/props/ruin_arch.png');
 
   /* world-space icons used by pickups / chests */

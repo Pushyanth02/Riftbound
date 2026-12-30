@@ -1,3 +1,4 @@
+import type { Bargain, ShardPrompt } from './shards';
 import type { SpellInfo, SpellLoadout, SpellId, CastSlot } from './spells';
 import type { RouteNode } from './dungeon/route';
 /* RIFTBOUND: ECHOES OF THE FALLEN - shared types (game <-> UI contract) */
@@ -10,11 +11,13 @@ export type UiState =
   | 'paused'
   | 'levelup'
   | 'boon'
+  | 'shard'
   | 'chamber'
   | 'inventory'
   | 'shop'
   | 'settings'
   | 'controls'
+  | 'ledger'
   | 'credits'
   | 'dead'
   | 'victory';
@@ -89,6 +92,11 @@ export interface PactInfo {
 /* ------------------------------ HUD ------------------------------ */
 
 export interface HudState {
+  bargains: Bargain[];
+  thread: number;
+  marked: number;
+  bindOnly: boolean;
+  teachThread: boolean;
   objective: string;
   charge: number;
   charging: SpellId | null;
@@ -138,6 +146,7 @@ export interface MinimapData {
 }
 
 export interface RunStats {
+  bargains: Bargain[];
   spells: SpellInfo[];
   seed: number;
   floor: number;
@@ -208,6 +217,7 @@ export interface ChamberChoice {
 /* ------------------------- bus event map ------------------------- */
 
 export interface BusEvents {
+  shard: ShardPrompt;
   'boot:progress': { p: number };
   'boot:done': undefined;
   'boot:error': { message: string };
@@ -232,6 +242,7 @@ export interface BusEvents {
 export type BusEventKey = keyof BusEvents;
 
 export type Command =
+  | { type: 'shard'; id: number; choice: 'seal' | 'wear' | 'cancel' }
   | { type: 'start'; seed?: number; pacts?: PactId[]; weapon?: WeaponId }
   | { type: 'continue' }
   | { type: 'restart' }

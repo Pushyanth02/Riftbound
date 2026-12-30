@@ -8,6 +8,7 @@ const CREDITS: { section: string; lines: string[] }[] = [
   {
     section: 'Art',
     lines: [
+      'Pixel Art Objects for RPG Dungeon Asset Pack — CraftPix.net 2D Game Assets (OGA-BY 3.0)',
       'Tiny RPG Character Packs 01 & 02 — Zerie',
       'Epic RPG World Pack: Ancient Ruins — Rafael Matos',
       'Raven Fantasy Icons — ClockworkRaven',
@@ -48,6 +49,10 @@ export default function CreditsPanel() {
               </ul>
             </section>
           ))}
+          <p className="mb-3 text-sm text-[var(--gold)]">
+            <a className="underline" href="https://opengameart.org/content/pixel-art-objects-for-rpg-dungeon-asset-pack" target="_blank" rel="noreferrer">Craftpix dungeon props</a>
+            {' · '}<a className="underline" href="https://static.opengameart.org/OGA-BY-3.0.txt" target="_blank" rel="noreferrer">OGA-BY 3.0 license</a>
+          </p>
           <p className="border-t border-[rgba(217,173,98,0.18)] pt-4 font-body text-xs italic leading-relaxed text-[#8d8398]">
             All art assets are free or demo packs from itch.io. Support the artists.
           </p>
